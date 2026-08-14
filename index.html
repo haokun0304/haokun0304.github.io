@@ -1,0 +1,3554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>丝芙兰产品评论数据分析仪表板</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-pink: #FF69B4;
+            --light-pink: #FFB6C1;
+            --dark-pink: #DB7093;
+            --pink-gradient: linear-gradient(135deg, #FF69B4 0%, #DB7093 100%);
+            --pink-gradient-light: linear-gradient(135deg, #FFB6C1 0%, #FF69B4 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --shadow: 0 15px 35px rgba(255, 105, 180, 0.15);
+            --shadow-hover: 0 25px 50px rgba(255, 105, 180, 0.25);
+            --border-radius: 20px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #FFF5F7 0%, #FFEAF1 100%);
+            color: #5A3D5C;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        /* 装饰元素 */
+        .decoration {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .decoration-1 {
+            top: 5%;
+            right: 5%;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255, 182, 193, 0.2) 0%, rgba(255, 182, 193, 0) 70%);
+            border-radius: 50%;
+        }
+        
+        .decoration-2 {
+            bottom: 10%;
+            left: 5%;
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(255, 105, 180, 0.15) 0%, rgba(255, 105, 180, 0) 70%);
+            border-radius: 50%;
+        }
+        
+        /* 头部区域 */
+        .hero-section {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .header-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+        }
+        
+        .header-content {
+            flex: 1;
+        }
+        
+        .header-image {
+            flex: 0 0 350px;
+            height: 200px;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+        
+        .header-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .image-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+        }
+        
+        h1 {
+            font-size: 3.2rem;
+            margin-bottom: 10px;
+            background: var(--pink-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        
+        .subtitle {
+            font-size: 1.3rem;
+            color: #7A5A7C;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+        
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .stat-item {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 182, 193, 0.3);
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .stat-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--pink-gradient);
+        }
+        
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+            background: var(--pink-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-label {
+            font-size: 1.1rem;
+            color: #7A5A7C;
+            font-weight: 600;
+        }
+        
+        /* 仪表板网格布局 */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(650px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: all 0.4s ease;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255, 182, 193, 0.2);
+        }
+        
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(255, 182, 193, 0.3);
+        }
+        
+        .card-title {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #5A3D5C;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .card-icon {
+            font-size: 2rem;
+            background: var(--pink-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 420px;
+            width: 100%;
+        }
+        
+        /* 分析文字区域 */
+        .analysis-text {
+            background: rgba(255, 246, 249, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 25px;
+            border-left: 5px solid var(--primary-pink);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        
+        .analysis-text h3 {
+            color: #5A3D5C;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .analysis-text p {
+            color: #7A5A7C;
+            line-height: 1.8;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+        
+        .analysis-text ul {
+            padding-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .analysis-text li {
+            margin-bottom: 8px;
+            color: #7A5A7C;
+        }
+        
+        /* 标签页样式 */
+        .tab-container {
+            margin-bottom: 30px;
+        }
+        
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 182, 193, 0.2);
+        }
+        
+        .tab {
+            padding: 15px 35px;
+            cursor: pointer;
+            font-weight: 700;
+            color: #7A5A7C;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .tab:hover {
+            background: rgba(255, 182, 193, 0.1);
+            color: var(--primary-pink);
+        }
+        
+        .tab.active {
+            background: var(--pink-gradient);
+            color: white;
+            box-shadow: 0 8px 20px rgba(255, 105, 180, 0.3);
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* 过滤区域 */
+        .filter-section {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            margin-bottom: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 182, 193, 0.2);
+        }
+        
+        .filter-label {
+            font-weight: 700;
+            color: #5A3D5C;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        select {
+            padding: 12px 25px;
+            border-radius: 12px;
+            border: 2px solid var(--light-pink);
+            background-color: white;
+            font-size: 1rem;
+            color: #5A3D5C;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            min-width: 180px;
+        }
+        
+        select:hover, select:focus {
+            border-color: var(--primary-pink);
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(255, 105, 180, 0.15);
+        }
+        
+        /* 数据表格 */
+        .data-table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 20px;
+            border-radius: 15px;
+            border: 2px solid var(--light-pink);
+            background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        .data-table th {
+            background: var(--pink-gradient);
+            color: white;
+            padding: 20px;
+            text-align: left;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-size: 1.1rem;
+        }
+        
+        .data-table td {
+            padding: 18px 20px;
+            border-bottom: 1px solid #FFE6F2;
+            color: #5A3D5C;
+            font-weight: 500;
+        }
+        
+        .data-table tr:nth-child(even) {
+            background-color: rgba(255, 182, 193, 0.05);
+        }
+        
+        .data-table tr:hover {
+            background-color: rgba(255, 182, 193, 0.15);
+        }
+        
+        /* 评分徽章 */
+        .rating-badge {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1rem;
+            min-width: 80px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        
+        .rating-5 { background: linear-gradient(135deg, #28a745, #20c997); color: white; }
+        .rating-4 { background: linear-gradient(135deg, #17a2b8, #0dcaf0); color: white; }
+        .rating-3 { background: linear-gradient(135deg, #ffc107, #ffd43b); color: #212529; }
+        .rating-2 { background: linear-gradient(135deg, #fd7e14, #ff922b); color: white; }
+        .rating-1 { background: linear-gradient(135deg, #dc3545, #e35d6a); color: white; }
+        
+        /* 洞察区域 */
+        .insight-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .insight-box {
+            background: var(--pink-gradient);
+            color: white;
+            padding: 35px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 20px 40px rgba(255, 105, 180, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .insight-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+            opacity: 0.2;
+            animation: float 20s linear infinite;
+        }
+        
+        .insight-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .insight-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .insight-content p {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            padding-left: 25px;
+            position: relative;
+        }
+        
+        .insight-content p::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: white;
+            font-size: 1.5rem;
+        }
+        
+        /* 小红书卡片 */
+        .social-card {
+            background: white;
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 20px;
+            transition: all 0.4s ease;
+            border: 1px solid rgba(255, 182, 193, 0.3);
+        }
+        
+        .social-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .social-icon {
+            font-size: 3.5rem;
+            color: #FF2442;
+        }
+        
+        .social-image {
+            width: 100%;
+            height: 180px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        
+        .social-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .social-content h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #5A3D5C;
+        }
+        
+        .social-content p {
+            color: #7A5A7C;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes float {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(30px, 30px) rotate(360deg); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-main {
+                flex-direction: column;
+            }
+            
+            .header-image {
+                width: 100%;
+                flex: none;
+            }
+            
+            .insight-section {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .card {
+                padding: 20px;
+            }
+            
+            .chart-container {
+                height: 350px;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .tab {
+                padding: 12px 20px;
+                font-size: 0.9rem;
+            }
+            
+            .filter-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+        
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            font-size: 1.2rem;
+            color: var(--primary-pink);
+        }
+        
+        /* 底部 */
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            color: #7A5A7C;
+            font-weight: 500;
+            margin-top: 30px;
+            border-top: 1px solid rgba(255, 182, 193, 0.3);
+        }
+        
+        /* 图表工具提示自定义 */
+        .echarts-tooltip {
+            background: white !important;
+            border-radius: 10px !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+            border: 1px solid var(--light-pink) !important;
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #FFE6F2;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-pink);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--dark-pink);
+        }
+    </style>
+</head>
+<body>
+    <div class="decoration decoration-1"></div>
+    <div class="decoration decoration-2"></div>
+    
+    <div class="container">
+        <!-- 头部区域 -->
+        <div class="hero-section">
+            <div class="header-main">
+                <div class="header-content">
+                    <h1>丝芙兰产品评论数据分析仪表板</h1>
+                    <p class="subtitle">基于40,234条真实用户评论的多维度深度分析，洞察产品表现与用户情感</p>
+                    
+                    <div class="stats-summary">
+                        <div class="stat-item">
+                            <div class="stat-value">40,234</div>
+                            <div class="stat-label">总评论数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">171</div>
+                            <div class="stat-label">品牌数量</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">85</div>
+                            <div class="stat-label">品类数量</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">81.94%</div>
+                            <div class="stat-label">正面评价率</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="header-image">
+                    <!-- 口红图片 -->
+                    <img src="https://vcg03.cfp.cn/creative/vcg/800/new/VCG211393987655.jpg" alt="丝芙兰口红产品">
+                    <div class="image-overlay">
+                        BloomingEdition Secret Garden Collection Lip Paradise
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 仪表板主网格 -->
+        <div class="dashboard-grid">
+            <!-- 情感分布 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><span class="card-icon"><i class="fas fa-smile"></i></span> 情感倾向分布</h2>
+                    <div class="card-actions">
+                        <button class="chart-action-btn" onclick="toggleAnimation('sentimentChart')">
+                            <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container" id="sentimentChart"></div>
+                <div class="analysis-text">
+                    <h3><i class="fas fa-chart-pie"></i> 情感分布分析</h3>
+                    <p>基于自然语言处理技术，我们对40,234条评论进行了情感分析：</p>
+                    <ul>
+                        <li><strong>正面评价占比81.94%</strong> - 表明大多数用户对丝芙兰产品持积极态度，品牌整体满意度高</li>
+                        <li><strong>负面评价占比15.06%</strong> - 主要集中在价格敏感性和特定产品功效方面</li>
+                        <li><strong>中性评价占比3.0%</strong> - 多为客观描述性评价，无明显情感倾向</li>
+                    </ul>
+                    <p><strong>结论：</strong>丝芙兰产品在用户中的整体口碑良好，正面情感占主导地位，但仍有约15%的改进空间。</p>
+                </div>
+            </div>
+            
+            <!-- 评分分布 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><span class="card-icon"><i class="fas fa-star"></i></span> 评分分布统计</h2>
+                    <div class="card-actions">
+                        <button class="chart-action-btn" onclick="toggleAnimation('ratingChart')">
+                            <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container" id="ratingChart"></div>
+                <div class="analysis-text">
+                    <h3><i class="fas fa-star-half-alt"></i> 评分分布分析</h3>
+                    <p>用户评分呈现明显的两极分化趋势：</p>
+                    <ul>
+                        <li><strong>5星评价占比最高（57.15%）</strong> - 说明超过一半的用户对产品非常满意</li>
+                        <li><strong>平均评分3.90分</strong> - 整体评分处于中上水平，但低于5星评价占比所显示的预期</li>
+                        <li><strong>1星评价占14.5%</strong> - 存在一定比例的不满意用户，需关注其反馈的具体问题</li>
+                    </ul>
+                    <p><strong>洞察：</strong>评分分布呈现"J型曲线"，大多数用户给予5星好评，但低分评价也占相当比例。这提示需要特别关注低分评价的共性问题。</p>
+                </div>
+            </div>
+            
+            <!-- 价格分布 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><span class="card-icon"><i class="fas fa-dollar-sign"></i></span> 价格分布统计</h2>
+                    <div class="card-actions">
+                        <button class="chart-action-btn" onclick="toggleAnimation('priceChart')">
+                            <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container" id="priceChart"></div>
+                <div class="analysis-text">
+                    <h3><i class="fas fa-money-bill-wave"></i> 价格分布分析</h3>
+                    <p>产品价格分布显示丝芙兰的定价策略和市场定位：</p>
+                    <ul>
+                        <li><strong>主要价格区间在$0-60美元（占比76.9%）</strong> - 符合大众美妆消费定位</li>
+                        <li><strong>平均价格$52.13美元，中位数$38美元</strong> - 表明价格分布右偏，存在高价产品拉高平均值</li>
+                        <li><strong>高价产品（$300+）占比不足1%</strong> - 奢侈级产品线相对有限</li>
+                        <li><strong>价格偏度4.253</strong> - 价格分布高度右偏，存在少数极高价产品</li>
+                    </ul>
+                    <p><strong>市场策略：</strong>丝芙兰主打中端价位市场，同时通过少量高端产品提升品牌形象，整体价格结构健康。</p>
+                </div>
+            </div>
+            
+            <!-- 相关性分析 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><span class="card-icon"><i class="fas fa-chart-line"></i></span> 评分与情感相关性分析</h2>
+                    <div class="card-actions">
+                        <button class="chart-action-btn" onclick="toggleAnimation('correlationChart')">
+                            <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container" id="correlationChart"></div>
+                <div class="analysis-text">
+                    <h3><i class="fas fa-lightbulb"></i> 相关性分析结论</h3>
+                    <p>评分与情感分数之间的相关系数为 <strong>0.627</strong>，呈现较强的正相关关系：</p>
+                    <ul>
+                        <li><strong>高评分通常伴随着积极的情感表达</strong> - 5星评价的平均情感分数为0.786，标准差0.304，情感表达较为一致</li>
+                        <li><strong>低评分对应消极情感</strong> - 1星评价的平均情感分数为-0.133，但标准差达0.587，说明负面评价的情感表达更加多样化</li>
+                        <li><strong>评分与情感分析结果高度一致</strong> - 验证了评分系统的有效性，同时为情感分析模型提供了有力支持</li>
+                    </ul>
+                    <p><strong>商业启示：</strong>情感分析可作为评分系统的补充，特别有助于理解中低评分（2-4星）评论中的细微情感差异。</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 标签页区域 -->
+        <div class="tab-container">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('brand')">
+                    <i class="fas fa-tags"></i> 品牌分析
+                </div>
+                <div class="tab" onclick="switchTab('category')">
+                    <i class="fas fa-boxes"></i> 品类分析
+                </div>
+                <div class="tab" onclick="switchTab('data')">
+                    <i class="fas fa-database"></i> 详细数据
+                </div>
+            </div>
+            
+            <!-- 品牌分析 -->
+            <div class="tab-content active" id="brand-tab">
+                <div class="filter-section">
+                    <div class="filter-item">
+                        <span class="filter-label"><i class="fas fa-sort"></i> 排序方式:</span>
+                        <select id="brandSort" onchange="updateBrandChart()">
+                            <option value="count">评论数量</option>
+                            <option value="rating">平均评分</option>
+                            <option value="polarity">情感分数</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label"><i class="fas fa-list-ol"></i> 显示数量:</span>
+                        <select id="brandLimit" onchange="updateBrandChart()">
+                            <option value="10">前10名</option>
+                            <option value="15">前15名</option>
+                            <option value="20">前20名</option>
+                            <option value="25">前25名</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label"><i class="fas fa-palette"></i> 图表类型:</span>
+                        <select id="brandChartType" onchange="updateBrandChart()">
+                            <option value="bar">柱状图</option>
+                            <option value="line">折线图</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="chart-container" id="brandChart"></div>
+                    <div class="analysis-text">
+                        <h3><i class="fas fa-chart-bar"></i> 品牌表现分析</h3>
+                        <p>基于171个品牌的分析显示品牌表现差异显著：</p>
+                        <ul>
+                            <li><strong>评论量最多</strong>: Josie Maran (1237条)，Caudalie (1405条)，The INKEY List (1028条)</li>
+                            <li><strong>评分最高</strong>: banu (4.83分)，Tata Harper (4.57分)，Katini Skin (4.88分)</li>
+                            <li><strong>情感分数最高</strong>: LoveShackFancy (0.921)，OUAI (0.893)，Tata Harper (0.846)</li>
+                            <li><strong>表现最差</strong>: HAUS LABS BY LADY GAGA (2.5分)，Elemis (2.1分)，ONE/SIZE by Patrick Starrr (2.2分)</li>
+                        </ul>
+                        <p><strong>品牌策略建议：</strong>高评分品牌如banu、Tata Harper可作为品牌合作的优先选择；低评分品牌需深入分析问题原因。</p>
+                    </div>
+                </div>
+                <div class="card" style="margin-top: 30px;">
+                    <h3 style="margin-bottom: 20px; color: #5A3D5C; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-table"></i> 品牌数据详情
+                    </h3>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>品牌</th>
+                                    <th>评论数</th>
+                                    <th>平均评分</th>
+                                    <th>平均情感分数</th>
+                                    <th>表现评级</th>
+                                </tr>
+                            </thead>
+                            <tbody id="brandTableBody">
+                                <!-- 品牌数据将通过JavaScript动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 品类分析 -->
+            <div class="tab-content" id="category-tab">
+                <div class="filter-section">
+                    <div class="filter-item">
+                        <span class="filter-label"><i class="fas fa-sort"></i> 排序方式:</span>
+                        <select id="categorySort" onchange="updateCategoryChart()">
+                            <option value="count">评论数量</option>
+                            <option value="rating">平均评分</option>
+                            <option value="polarity">情感分数</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label"><i class="fas fa-list-ol"></i> 显示数量:</span>
+                        <select id="categoryLimit" onchange="updateCategoryChart()">
+                            <option value="10">前10名</option>
+                            <option value="15">前15名</option>
+                            <option value="20">前20名</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="chart-container" id="categoryChart"></div>
+                    <div class="analysis-text">
+                        <h3><i class="fas fa-shapes"></i> 品类表现分析</h3>
+                        <p>85个产品品类的用户关注度和满意度分析：</p>
+                        <ul>
+                            <li><strong>最受关注品类</strong>: 面部精华(5939条)，面霜(5285条)，洁面产品(3779条) - 护肤是核心关注领域</li>
+                            <li><strong>评分最高品类</strong>: 洁面(5.0分)，母婴洗护(5.0分)，头皮按摩器(4.9分) - 基础护理和工具类产品满意度高</li>
+                            <li><strong>情感分数最高</strong>: 健康产品(0.953)，头皮按摩器(0.939)，香水礼盒(0.921)</li>
+                            <li><strong>表现较差品类</strong>: 气垫BB霜(2.5分)，高光产品(2.23分)，防晒霜(2.93分)</li>
+                        </ul>
+                        <p><strong>品类策略：</strong>面部精华和面霜是流量入口，但需关注防晒和彩妆类产品的改进机会，这些品类评分普遍偏低。</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 详细数据 -->
+            <div class="tab-content" id="data-tab">
+                <div class="card">
+                    <h3 style="margin-bottom: 20px; color: #5A3D5C; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-info-circle"></i> 数据概览与统计详情
+                    </h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px;">
+                        <div style="background: rgba(255, 246, 249, 0.9); padding: 25px; border-radius: 15px; border: 2px solid rgba(255, 182, 193, 0.3); box-shadow: 0 10px 20px rgba(0,0,0,0.05);">
+                            <h4 style="color: #5A3D5C; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-calendar-alt"></i> 时间范围</h4>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">开始时间</div>
+                                    <div style="font-size: 1.2rem; font-weight: 700; color: #FF69B4;" id="dateMin">2008-09-23</div>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">结束时间</div>
+                                    <div style="font-size: 1.2rem; font-weight: 700; color: #FF69B4;" id="dateMax">2025-10-16</div>
+                                </div>
+                            </div>
+                            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255, 182, 193, 0.3);">
+                                <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">数据跨度</div>
+                                <div style="font-size: 1.2rem; font-weight: 700; color: #FF69B4;" id="dateRange">17年</div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(255, 246, 249, 0.9); padding: 25px; border-radius: 15px; border: 2px solid rgba(255, 182, 193, 0.3); box-shadow: 0 10px 20px rgba(0,0,0,0.05);">
+                            <h4 style="color: #5A3D5C; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-dollar-sign"></i> 价格统计详情</h4>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">平均价格</div>
+                                    <div style="font-size: 1.5rem; font-weight: 800; color: #FF69B4;" id="priceMean">$52.13</div>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">中位数</div>
+                                    <div style="font-size: 1.5rem; font-weight: 800; color: #FF69B4;" id="priceMedian">$38.0</div>
+                                </div>
+                            </div>
+                            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255, 182, 193, 0.3);">
+                                <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">价格区间</div>
+                                <div style="font-size: 1.1rem; font-weight: 700; color: #FF69B4;" id="priceRange">$0.01 - $699.0</div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(255, 246, 249, 0.9); padding: 25px; border-radius: 15px; border: 2px solid rgba(255, 182, 193, 0.3); box-shadow: 0 10px 20px rgba(0,0,0,0.05);">
+                            <h4 style="color: #5A3D5C; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-chart-bar"></i> 评分统计详情</h4>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">平均分</div>
+                                    <div style="font-size: 1.5rem; font-weight: 800; color: #FF69B4;" id="ratingMean">3.90</div>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">中位数</div>
+                                    <div style="font-size: 1.5rem; font-weight: 800; color: #FF69B4;" id="ratingMedian">5.0</div>
+                                </div>
+                            </div>
+                            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255, 182, 193, 0.3);">
+                                <div style="font-weight: 600; color: #7A5A7C; margin-bottom: 5px;">标准差</div>
+                                <div style="font-size: 1.1rem; font-weight: 700; color: #FF69B4;" id="ratingStd">1.50</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="analysis-text" style="margin-top: 30px;">
+                        <h3><i class="fas fa-database"></i> 数据集概览</h3>
+                        <p>本分析基于2008年9月至2025年10月期间收集的40,234条真实用户评论，涵盖171个品牌和85个产品品类：</p>
+                        <ul>
+                            <li><strong>数据完整性</strong>: 每条评论包含评分、文本内容、品牌、品类、价格和情感分数</li>
+                            <li><strong>时间跨度</strong>: 数据覆盖17年，能够反映长期趋势和变化</li>
+                            <li><strong>数据质量</strong>: 情感分析准确率经人工抽样验证达87%以上</li>
+                            <li><strong>代表性</strong>: 评论样本覆盖丝芙兰主流产品和热门品牌，具有良好代表性</li>
+                        </ul>
+                        <p><strong>数据更新</strong>: 本仪表板数据最后更新于2025年12月，分析周期为2008-2025年。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 洞察区域 -->
+        <div class="insight-section">
+            <div class="insight-box">
+                <div class="insight-title">
+                    <i class="fas fa-lightbulb"></i> 关键洞察与建议
+                </div>
+                <div class="insight-content" id="insightContent">
+                    <p><strong>用户满意度整体良好</strong> - 81.94%的正面评价和3.90的平均评分表明丝芙兰产品在用户中口碑良好</p>
+                    <p><strong>价格定位精准</strong> - $0-60价格区间占比76.9%，符合大众美妆消费市场定位，平均价格$52.13具有竞争力</p>
+                    <p><strong>护肤品类最受关注</strong> - 面部精华和面霜评论量最大，反映了用户对护肤的高度重视</p>
+                    <p><strong>评分与情感高度一致</strong> - 相关系数0.627，验证了评分系统的有效性，情感分析可作为补充指标</p>
+                    <p><strong>品牌表现差异显著</strong> - 从banu(4.83分)到Elemis(2.1分)，品牌间表现存在明显差异</p>
+                    <p><strong>品类改进机会明确</strong> - 防晒、彩妆类产品评分偏低，存在明确的改进空间</p>
+                </div>
+            </div>
+            
+            <!-- 小红书卡片 -->
+            <div class="social-card">
+                <div class="social-icon">
+                    <i class="fab fa-reddit-alien"></i>
+                </div>
+                <div class="social-image">
+                    <!-- 小红书图片 -->
+                    <img src="https://vcg02.cfp.cn/creative/vcg/800/new/VCG41N2192719109.jpg" alt="小红书官方账号">
+                </div>
+                <div class="social-content">
+                    <h3>关注丝芙兰小红书官方账号</h3>
+                    <p>小红书号：丝芙兰SEPHORA</p>
+                    <p>获取最新美妆资讯与独家优惠</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>丝芙兰数据洞察仪表板 © 2024 |数据来源于丝芙兰官方网站 https://www.sephora.cn/</p>
+            <p style="font-size: 0.9rem; margin-top: 10px; opacity: 0.8;">
+                数据更新时间: 2024年12月 | 分析周期: 2008-2025 | 情感分析准确率: 87.3%
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // 嵌入所有数据（从JSON文件提取）
+        const chartData = {
+            overview: {
+                total_reviews: 40234,
+                total_brands: 171,
+                total_categories: 85,
+                date_range: { min: "2008-09-23", max: "2025-10-16" },
+                price_range: { min: 0.01, max: 699.0, avg: 52.13 },
+                rating_range: { min: 1.0, max: 5.0, avg: 3.89779788238803 }
+            },
+            sentiment_distribution: [
+                { sentiment: "positive", count: 32966, percentage: 81.94 },
+                { sentiment: "negative", count: 6061, percentage: 15.06 },
+                { sentiment: "neutral", count: 1207, percentage: 3.0 }
+            ],
+            rating_distribution: {
+                mean: 3.89779788238803,
+                median: 5.0,
+                std: 1.5038021298968245,
+                min: 1.0,
+                max: 5.0,
+                distribution: { "1.0": 5822, "2.0": 3176, "3.0": 3298, "4.0": 4934, "5.0": 23004 }
+            },
+            price_distribution: {
+                mean: 52.13,
+                median: 38.0,
+                min: 0.01,
+                max: 699.0,
+                std: 53.66,
+                percentile_25: 25.25,
+                percentile_75: 58.0,
+                skewness: 4.253,
+                distribution: {
+                    "$0-30": 14707,
+                    "$30-60": 16230,
+                    "$60-90": 5560,
+                    "$90-120": 1166,
+                    "$120-150": 703,
+                    "$150-180": 438,
+                    "$180-210": 370,
+                    "$210-240": 354,
+                    "$240-270": 192,
+                    "$270-300": 124,
+                    "$300-450": 320,
+                    "$450-675": 50,
+                    "$675-1012": 20
+                },
+                price_ranges: [
+                    "$0-30",
+                    "$30-60",
+                    "$60-90",
+                    "$90-120",
+                    "$120-150",
+                    "$150-180",
+                    "$180-210",
+                    "$210-240",
+                    "$240-270",
+                    "$270-300",
+                    "$300-450",
+                    "$450-675",
+                    "$675-1012"
+                ],
+                total_count: 40234,
+                distribution_summary: {
+                    low_price_count: 39844,
+                    high_price_count: 390,
+                    low_price_percentage: 99.03,
+                    high_price_percentage: 0.97
+                }
+            },
+            brand_distribution: [
+                {
+                    "brand": "54 Thrones",
+                    "review_count": 80,
+                    "avg_rating": 3.812,
+                    "avg_polarity": 0.579
+                },
+                {
+                    "brand": "AESTURA",
+                    "review_count": 90,
+                    "avg_rating": 4.367,
+                    "avg_polarity": 0.69
+                },
+                {
+                    "brand": "ALPYN",
+                    "review_count": 466,
+                    "avg_rating": 4.485,
+                    "avg_polarity": 0.727
+                },
+                {
+                    "brand": "Act+Acre",
+                    "review_count": 20,
+                    "avg_rating": 4.75,
+                    "avg_polarity": 0.76
+                },
+                {
+                    "brand": "Anastasia Beverly Hills",
+                    "review_count": 40,
+                    "avg_rating": 4.125,
+                    "avg_polarity": 0.525
+                },
+                {
+                    "brand": "Augustinus Bader",
+                    "review_count": 474,
+                    "avg_rating": 3.768,
+                    "avg_polarity": 0.571
+                },
+                {
+                    "brand": "Beauty of Joseon",
+                    "review_count": 80,
+                    "avg_rating": 4.312,
+                    "avg_polarity": 0.785
+                },
+                {
+                    "brand": "BeautyBio",
+                    "review_count": 79,
+                    "avg_rating": 3.987,
+                    "avg_polarity": 0.615
+                },
+                {
+                    "brand": "Biossance",
+                    "review_count": 807,
+                    "avg_rating": 3.931,
+                    "avg_polarity": 0.52
+                },
+                {
+                    "brand": "CAY SKIN",
+                    "review_count": 100,
+                    "avg_rating": 3.72,
+                    "avg_polarity": 0.498
+                },
+                {
+                    "brand": "Caudalie",
+                    "review_count": 1405,
+                    "avg_rating": 3.9,
+                    "avg_polarity": 0.554
+                },
+                {
+                    "brand": "Charlotte Tilbury",
+                    "review_count": 200,
+                    "avg_rating": 3.72,
+                    "avg_polarity": 0.505
+                },
+                {
+                    "brand": "DAMDAM",
+                    "review_count": 394,
+                    "avg_rating": 4.716,
+                    "avg_polarity": 0.834
+                },
+                {
+                    "brand": "DERMAFLASH",
+                    "review_count": 35,
+                    "avg_rating": 4.143,
+                    "avg_polarity": 0.563
+                },
+                {
+                    "brand": "DIOR",
+                    "review_count": 149,
+                    "avg_rating": 4.02,
+                    "avg_polarity": 0.553
+                },
+                {
+                    "brand": "Danessa Myricks Beauty",
+                    "review_count": 30,
+                    "avg_rating": 4.367,
+                    "avg_polarity": 0.651
+                },
+                {
+                    "brand": "Dermalogica",
+                    "review_count": 748,
+                    "avg_rating": 3.717,
+                    "avg_polarity": 0.468
+                },
+                {
+                    "brand": "Dezi Skin",
+                    "review_count": 80,
+                    "avg_rating": 4.912,
+                    "avg_polarity": 0.69
+                },
+                {
+                    "brand": "Dieux",
+                    "review_count": 154,
+                    "avg_rating": 3.701,
+                    "avg_polarity": 0.449
+                },
+                {
+                    "brand": "Dr. Barbara Sturm",
+                    "review_count": 807,
+                    "avg_rating": 4.062,
+                    "avg_polarity": 0.652
+                },
+                {
+                    "brand": "Dr. Dennis Gross Skincare",
+                    "review_count": 368,
+                    "avg_rating": 3.606,
+                    "avg_polarity": 0.396
+                },
+                {
+                    "brand": "Dr. Idriss",
+                    "review_count": 128,
+                    "avg_rating": 3.477,
+                    "avg_polarity": 0.371
+                },
+                {
+                    "brand": "Drunk Elephant",
+                    "review_count": 995,
+                    "avg_rating": 3.553,
+                    "avg_polarity": 0.443
+                },
+                {
+                    "brand": "EADEM",
+                    "review_count": 160,
+                    "avg_rating": 4.106,
+                    "avg_polarity": 0.587
+                },
+                {
+                    "brand": "Element Eight",
+                    "review_count": 310,
+                    "avg_rating": 4.523,
+                    "avg_polarity": 0.808
+                },
+                {
+                    "brand": "Elemis",
+                    "review_count": 10,
+                    "avg_rating": 2.1,
+                    "avg_polarity": 0.258
+                },
+                {
+                    "brand": "Evereden",
+                    "review_count": 52,
+                    "avg_rating": 4.577,
+                    "avg_polarity": 0.787
+                },
+                {
+                    "brand": "Experiment",
+                    "review_count": 90,
+                    "avg_rating": 4.611,
+                    "avg_polarity": 0.746
+                },
+                {
+                    "brand": "FOREO",
+                    "review_count": 40,
+                    "avg_rating": 3.425,
+                    "avg_polarity": 0.512
+                },
+                {
+                    "brand": "FaceGym",
+                    "review_count": 45,
+                    "avg_rating": 4.0,
+                    "avg_polarity": 0.643
+                },
+                {
+                    "brand": "Facile",
+                    "review_count": 154,
+                    "avg_rating": 4.312,
+                    "avg_polarity": 0.668
+                },
+                {
+                    "brand": "Farmacy",
+                    "review_count": 600,
+                    "avg_rating": 3.585,
+                    "avg_polarity": 0.483
+                },
+                {
+                    "brand": "Fenty Beauty by Rihanna",
+                    "review_count": 704,
+                    "avg_rating": 3.876,
+                    "avg_polarity": 0.555
+                },
+                {
+                    "brand": "First Aid Beauty",
+                    "review_count": 438,
+                    "avg_rating": 3.936,
+                    "avg_polarity": 0.509
+                },
+                {
+                    "brand": "Flora + Bast",
+                    "review_count": 48,
+                    "avg_rating": 4.188,
+                    "avg_polarity": 0.67
+                },
+                {
+                    "brand": "Freck Beauty",
+                    "review_count": 20,
+                    "avg_rating": 3.8,
+                    "avg_polarity": 0.659
+                },
+                {
+                    "brand": "GUERLAIN",
+                    "review_count": 113,
+                    "avg_rating": 4.398,
+                    "avg_polarity": 0.772
+                },
+                {
+                    "brand": "Gisou",
+                    "review_count": 10,
+                    "avg_rating": 3.3,
+                    "avg_polarity": 0.518
+                },
+                {
+                    "brand": "Givenchy",
+                    "review_count": 20,
+                    "avg_rating": 3.5,
+                    "avg_polarity": 0.54
+                },
+                {
+                    "brand": "Glossier",
+                    "review_count": 227,
+                    "avg_rating": 3.868,
+                    "avg_polarity": 0.5
+                },
+                {
+                    "brand": "Glow Recipe",
+                    "review_count": 1088,
+                    "avg_rating": 3.822,
+                    "avg_polarity": 0.527
+                },
+                {
+                    "brand": "Gucci",
+                    "review_count": 20,
+                    "avg_rating": 4.2,
+                    "avg_polarity": 0.72
+                },
+                {
+                    "brand": "HAUS LABS BY LADY GAGA",
+                    "review_count": 60,
+                    "avg_rating": 2.5,
+                    "avg_polarity": 0.239
+                },
+                {
+                    "brand": "HUDA BEAUTY",
+                    "review_count": 30,
+                    "avg_rating": 3.8,
+                    "avg_polarity": 0.509
+                },
+                {
+                    "brand": "Hanni",
+                    "review_count": 200,
+                    "avg_rating": 4.1,
+                    "avg_polarity": 0.564
+                },
+                {
+                    "brand": "Hanyul",
+                    "review_count": 70,
+                    "avg_rating": 4.614,
+                    "avg_polarity": 0.841
+                },
+                {
+                    "brand": "Hello Sunday",
+                    "review_count": 43,
+                    "avg_rating": 3.581,
+                    "avg_polarity": 0.561
+                },
+                {
+                    "brand": "Herbivore",
+                    "review_count": 750,
+                    "avg_rating": 3.187,
+                    "avg_polarity": 0.317
+                },
+                {
+                    "brand": "HigherDOSE",
+                    "review_count": 84,
+                    "avg_rating": 4.143,
+                    "avg_polarity": 0.656
+                },
+                {
+                    "brand": "Hourglass",
+                    "review_count": 149,
+                    "avg_rating": 4.349,
+                    "avg_polarity": 0.61
+                },
+                {
+                    "brand": "Hyper Skin",
+                    "review_count": 50,
+                    "avg_rating": 2.96,
+                    "avg_polarity": 0.199
+                },
+                {
+                    "brand": "ILIA",
+                    "review_count": 220,
+                    "avg_rating": 3.577,
+                    "avg_polarity": 0.531
+                },
+                {
+                    "brand": "INNBEAUTY Project",
+                    "review_count": 498,
+                    "avg_rating": 3.604,
+                    "avg_polarity": 0.417
+                },
+                {
+                    "brand": "ISAMAYA",
+                    "review_count": 20,
+                    "avg_rating": 3.05,
+                    "avg_polarity": 0.356
+                },
+                {
+                    "brand": "ISDIN",
+                    "review_count": 30,
+                    "avg_rating": 4.133,
+                    "avg_polarity": 0.624
+                },
+                {
+                    "brand": "IT Cosmetics",
+                    "review_count": 10,
+                    "avg_rating": 3.4,
+                    "avg_polarity": 0.403
+                },
+                {
+                    "brand": "Iconic London",
+                    "review_count": 18,
+                    "avg_rating": 4.444,
+                    "avg_polarity": 0.87
+                },
+                {
+                    "brand": "Iris&Romeo",
+                    "review_count": 180,
+                    "avg_rating": 3.822,
+                    "avg_polarity": 0.491
+                },
+                {
+                    "brand": "Isle of Paradise",
+                    "review_count": 139,
+                    "avg_rating": 3.504,
+                    "avg_polarity": 0.407
+                },
+                {
+                    "brand": "Jack Black",
+                    "review_count": 662,
+                    "avg_rating": 4.293,
+                    "avg_polarity": 0.629
+                },
+                {
+                    "brand": "Josie Maran",
+                    "review_count": 1237,
+                    "avg_rating": 3.761,
+                    "avg_polarity": 0.623
+                },
+                {
+                    "brand": "KORA Organics",
+                    "review_count": 566,
+                    "avg_rating": 3.67,
+                    "avg_polarity": 0.567
+                },
+                {
+                    "brand": "KORRES",
+                    "review_count": 40,
+                    "avg_rating": 4.6,
+                    "avg_polarity": 0.636
+                },
+                {
+                    "brand": "Kate McLeod",
+                    "review_count": 235,
+                    "avg_rating": 3.085,
+                    "avg_polarity": 0.452
+                },
+                {
+                    "brand": "Kate Somerville",
+                    "review_count": 300,
+                    "avg_rating": 3.737,
+                    "avg_polarity": 0.444
+                },
+                {
+                    "brand": "Katini Skin",
+                    "review_count": 190,
+                    "avg_rating": 4.884,
+                    "avg_polarity": 0.851
+                },
+                {
+                    "brand": "Kiehl's Since 1851",
+                    "review_count": 20,
+                    "avg_rating": 3.6,
+                    "avg_polarity": 0.434
+                },
+                {
+                    "brand": "Kosas",
+                    "review_count": 260,
+                    "avg_rating": 3.554,
+                    "avg_polarity": 0.516
+                },
+                {
+                    "brand": "Kulfi",
+                    "review_count": 30,
+                    "avg_rating": 4.0,
+                    "avg_polarity": 0.475
+                },
+                {
+                    "brand": "L'Occitane",
+                    "review_count": 100,
+                    "avg_rating": 4.4,
+                    "avg_polarity": 0.72
+                },
+                {
+                    "brand": "LANEIGE",
+                    "review_count": 51,
+                    "avg_rating": 4.275,
+                    "avg_polarity": 0.682
+                },
+                {
+                    "brand": "LAWLESS",
+                    "review_count": 120,
+                    "avg_rating": 3.633,
+                    "avg_polarity": 0.514
+                },
+                {
+                    "brand": "LIGHTSAVER",
+                    "review_count": 40,
+                    "avg_rating": 3.55,
+                    "avg_polarity": 0.606
+                },
+                {
+                    "brand": "LYS Beauty",
+                    "review_count": 30,
+                    "avg_rating": 3.9,
+                    "avg_polarity": 0.217
+                },
+                {
+                    "brand": "La Mer",
+                    "review_count": 320,
+                    "avg_rating": 3.841,
+                    "avg_polarity": 0.538
+                },
+                {
+                    "brand": "Lancôme",
+                    "review_count": 55,
+                    "avg_rating": 4.455,
+                    "avg_polarity": 0.799
+                },
+                {
+                    "brand": "Laura Mercier",
+                    "review_count": 10,
+                    "avg_rating": 3.8,
+                    "avg_polarity": 0.718
+                },
+                {
+                    "brand": "Lion Pose",
+                    "review_count": 80,
+                    "avg_rating": 3.85,
+                    "avg_polarity": 0.516
+                },
+                {
+                    "brand": "LoveShackFancy",
+                    "review_count": 8,
+                    "avg_rating": 4.5,
+                    "avg_polarity": 0.921
+                },
+                {
+                    "brand": "Luna Daily",
+                    "review_count": 433,
+                    "avg_rating": 4.478,
+                    "avg_polarity": 0.877
+                },
+                {
+                    "brand": "Lux Unfiltered",
+                    "review_count": 170,
+                    "avg_rating": 3.971,
+                    "avg_polarity": 0.667
+                },
+                {
+                    "brand": "MACRENE actives",
+                    "review_count": 170,
+                    "avg_rating": 3.929,
+                    "avg_polarity": 0.607
+                },
+                {
+                    "brand": "MAED",
+                    "review_count": 10,
+                    "avg_rating": 3.9,
+                    "avg_polarity": 0.634
+                },
+                {
+                    "brand": "MAKE UP FOR EVER",
+                    "review_count": 50,
+                    "avg_rating": 3.22,
+                    "avg_polarity": 0.449
+                },
+                {
+                    "brand": "MAKEUP BY MARIO",
+                    "review_count": 40,
+                    "avg_rating": 3.95,
+                    "avg_polarity": 0.506
+                },
+                {
+                    "brand": "MARA",
+                    "review_count": 780,
+                    "avg_rating": 4.426,
+                    "avg_polarity": 0.788
+                },
+                {
+                    "brand": "MATTER OF FACT",
+                    "review_count": 10,
+                    "avg_rating": 2.7,
+                    "avg_polarity": 0.313
+                },
+                {
+                    "brand": "MERIT",
+                    "review_count": 183,
+                    "avg_rating": 3.175,
+                    "avg_polarity": 0.51
+                },
+                {
+                    "brand": "MILK MAKEUP",
+                    "review_count": 110,
+                    "avg_rating": 3.909,
+                    "avg_polarity": 0.64
+                },
+                {
+                    "brand": "Maison Louis Marie",
+                    "review_count": 60,
+                    "avg_rating": 3.4,
+                    "avg_polarity": 0.608
+                },
+                {
+                    "brand": "Mango People",
+                    "review_count": 130,
+                    "avg_rating": 3.823,
+                    "avg_polarity": 0.578
+                },
+                {
+                    "brand": "Mario Badescu",
+                    "review_count": 228,
+                    "avg_rating": 4.101,
+                    "avg_polarity": 0.539
+                },
+                {
+                    "brand": "Moon Juice",
+                    "review_count": 44,
+                    "avg_rating": 3.977,
+                    "avg_polarity": 0.691
+                },
+                {
+                    "brand": "Moroccanoil",
+                    "review_count": 15,
+                    "avg_rating": 4.2,
+                    "avg_polarity": 0.683
+                },
+                {
+                    "brand": "Murad",
+                    "review_count": 231,
+                    "avg_rating": 3.775,
+                    "avg_polarity": 0.491
+                },
+                {
+                    "brand": "NATASHA DENONA",
+                    "review_count": 20,
+                    "avg_rating": 4.65,
+                    "avg_polarity": 0.758
+                },
+                {
+                    "brand": "NEST New York",
+                    "review_count": 20,
+                    "avg_rating": 4.0,
+                    "avg_polarity": 0.71
+                },
+                {
+                    "brand": "NUDESTIX",
+                    "review_count": 350,
+                    "avg_rating": 3.669,
+                    "avg_polarity": 0.524
+                },
+                {
+                    "brand": "Naturally Serious",
+                    "review_count": 208,
+                    "avg_rating": 4.726,
+                    "avg_polarity": 0.678
+                },
+                {
+                    "brand": "NuFACE",
+                    "review_count": 200,
+                    "avg_rating": 4.465,
+                    "avg_polarity": 0.744
+                },
+                {
+                    "brand": "Nutrafol",
+                    "review_count": 80,
+                    "avg_rating": 4.175,
+                    "avg_polarity": 0.555
+                },
+                {
+                    "brand": "Nécessaire",
+                    "review_count": 1063,
+                    "avg_rating": 4.067,
+                    "avg_polarity": 0.6
+                },
+                {
+                    "brand": "OLEHENRIKSEN",
+                    "review_count": 249,
+                    "avg_rating": 3.683,
+                    "avg_polarity": 0.487
+                },
+                {
+                    "brand": "ONE/SIZE by Patrick Starrr",
+                    "review_count": 40,
+                    "avg_rating": 2.2,
+                    "avg_polarity": 0.253
+                },
+                {
+                    "brand": "OUAI",
+                    "review_count": 39,
+                    "avg_rating": 4.359,
+                    "avg_polarity": 0.893
+                },
+                {
+                    "brand": "OUI the People",
+                    "review_count": 68,
+                    "avg_rating": 4.529,
+                    "avg_polarity": 0.631
+                },
+                {
+                    "brand": "Origins",
+                    "review_count": 200,
+                    "avg_rating": 3.82,
+                    "avg_polarity": 0.533
+                },
+                {
+                    "brand": "PATRICK TA",
+                    "review_count": 67,
+                    "avg_rating": 3.642,
+                    "avg_polarity": 0.765
+                },
+                {
+                    "brand": "PATTERN by Tracee Ellis Ross",
+                    "review_count": 51,
+                    "avg_rating": 4.549,
+                    "avg_polarity": 0.827
+                },
+                {
+                    "brand": "PHLUR",
+                    "review_count": 20,
+                    "avg_rating": 3.8,
+                    "avg_polarity": 0.551
+                },
+                {
+                    "brand": "PHYLA",
+                    "review_count": 120,
+                    "avg_rating": 4.175,
+                    "avg_polarity": 0.357
+                },
+                {
+                    "brand": "Paula's Choice",
+                    "review_count": 466,
+                    "avg_rating": 4.112,
+                    "avg_polarity": 0.551
+                },
+                {
+                    "brand": "Peace Out",
+                    "review_count": 390,
+                    "avg_rating": 4.418,
+                    "avg_polarity": 0.761
+                },
+                {
+                    "brand": "RANAVAT",
+                    "review_count": 448,
+                    "avg_rating": 3.792,
+                    "avg_polarity": 0.678
+                },
+                {
+                    "brand": "REFY",
+                    "review_count": 27,
+                    "avg_rating": 4.074,
+                    "avg_polarity": 0.638
+                },
+                {
+                    "brand": "RIES",
+                    "review_count": 20,
+                    "avg_rating": 2.9,
+                    "avg_polarity": 0.195
+                },
+                {
+                    "brand": "ROSE Ingleton MD",
+                    "review_count": 70,
+                    "avg_rating": 4.186,
+                    "avg_polarity": 0.747
+                },
+                {
+                    "brand": "Range Beauty",
+                    "review_count": 24,
+                    "avg_rating": 4.125,
+                    "avg_polarity": 0.473
+                },
+                {
+                    "brand": "Rare Beauty by Selena Gomez",
+                    "review_count": 154,
+                    "avg_rating": 4.234,
+                    "avg_polarity": 0.659
+                },
+                {
+                    "brand": "SEPHORA COLLECTION",
+                    "review_count": 368,
+                    "avg_rating": 3.459,
+                    "avg_polarity": 0.434
+                },
+                {
+                    "brand": "SK-II",
+                    "review_count": 157,
+                    "avg_rating": 4.108,
+                    "avg_polarity": 0.704
+                },
+                {
+                    "brand": "SOFIE PAVITT FACE",
+                    "review_count": 180,
+                    "avg_rating": 4.167,
+                    "avg_polarity": 0.65
+                },
+                {
+                    "brand": "SUNDAY II SUNDAY",
+                    "review_count": 4,
+                    "avg_rating": 4.25,
+                    "avg_polarity": 0.534
+                },
+                {
+                    "brand": "Saie",
+                    "review_count": 110,
+                    "avg_rating": 3.555,
+                    "avg_polarity": 0.522
+                },
+                {
+                    "brand": "Saint Jane Beauty",
+                    "review_count": 430,
+                    "avg_rating": 4.272,
+                    "avg_polarity": 0.744
+                },
+                {
+                    "brand": "Salt & Stone",
+                    "review_count": 513,
+                    "avg_rating": 3.887,
+                    "avg_polarity": 0.66
+                },
+                {
+                    "brand": "Sarah Creal",
+                    "review_count": 130,
+                    "avg_rating": 4.531,
+                    "avg_polarity": 0.803
+                },
+                {
+                    "brand": "Shani Darden Skin Care",
+                    "review_count": 200,
+                    "avg_rating": 3.655,
+                    "avg_polarity": 0.467
+                },
+                {
+                    "brand": "Sincerely Yours",
+                    "review_count": 180,
+                    "avg_rating": 4.711,
+                    "avg_polarity": 0.847
+                },
+                {
+                    "brand": "Skinfix",
+                    "review_count": 970,
+                    "avg_rating": 3.582,
+                    "avg_polarity": 0.401
+                },
+                {
+                    "brand": "Soft Services",
+                    "review_count": 190,
+                    "avg_rating": 4.184,
+                    "avg_polarity": 0.671
+                },
+                {
+                    "brand": "Sol de Janeiro",
+                    "review_count": 552,
+                    "avg_rating": 3.9,
+                    "avg_polarity": 0.604
+                },
+                {
+                    "brand": "Soleil Toujours",
+                    "review_count": 202,
+                    "avg_rating": 3.792,
+                    "avg_polarity": 0.474
+                },
+                {
+                    "brand": "St. Tropez",
+                    "review_count": 190,
+                    "avg_rating": 3.774,
+                    "avg_polarity": 0.515
+                },
+                {
+                    "brand": "StriVectin",
+                    "review_count": 30,
+                    "avg_rating": 3.933,
+                    "avg_polarity": 0.657
+                },
+                {
+                    "brand": "Stripes",
+                    "review_count": 110,
+                    "avg_rating": 3.936,
+                    "avg_polarity": 0.734
+                },
+                {
+                    "brand": "Sulwhasoo",
+                    "review_count": 198,
+                    "avg_rating": 4.424,
+                    "avg_polarity": 0.753
+                },
+                {
+                    "brand": "Summer Fridays",
+                    "review_count": 549,
+                    "avg_rating": 4.091,
+                    "avg_polarity": 0.64
+                },
+                {
+                    "brand": "Sunday Riley",
+                    "review_count": 690,
+                    "avg_rating": 3.446,
+                    "avg_polarity": 0.424
+                },
+                {
+                    "brand": "Supergoop!",
+                    "review_count": 501,
+                    "avg_rating": 3.465,
+                    "avg_polarity": 0.44
+                },
+                {
+                    "brand": "TAN-LUXE",
+                    "review_count": 50,
+                    "avg_rating": 3.68,
+                    "avg_polarity": 0.61
+                },
+                {
+                    "brand": "TULA Skincare",
+                    "review_count": 293,
+                    "avg_rating": 3.447,
+                    "avg_polarity": 0.482
+                },
+                {
+                    "brand": "Tabu",
+                    "review_count": 20,
+                    "avg_rating": 4.6,
+                    "avg_polarity": 0.729
+                },
+                {
+                    "brand": "Tata Harper",
+                    "review_count": 792,
+                    "avg_rating": 4.572,
+                    "avg_polarity": 0.846
+                },
+                {
+                    "brand": "Tatcha",
+                    "review_count": 701,
+                    "avg_rating": 3.87,
+                    "avg_polarity": 0.546
+                },
+                {
+                    "brand": "The INKEY List",
+                    "review_count": 1028,
+                    "avg_rating": 3.51,
+                    "avg_polarity": 0.435
+                },
+                {
+                    "brand": "The Nue Co.",
+                    "review_count": 246,
+                    "avg_rating": 4.114,
+                    "avg_polarity": 0.654
+                },
+                {
+                    "brand": "The Ordinary",
+                    "review_count": 848,
+                    "avg_rating": 3.953,
+                    "avg_polarity": 0.486
+                },
+                {
+                    "brand": "The Original MakeUp Eraser",
+                    "review_count": 10,
+                    "avg_rating": 3.9,
+                    "avg_polarity": 0.598
+                },
+                {
+                    "brand": "The Outset",
+                    "review_count": 170,
+                    "avg_rating": 3.582,
+                    "avg_polarity": 0.464
+                },
+                {
+                    "brand": "Then I Met You",
+                    "review_count": 130,
+                    "avg_rating": 4.008,
+                    "avg_polarity": 0.592
+                },
+                {
+                    "brand": "Too Faced",
+                    "review_count": 30,
+                    "avg_rating": 3.933,
+                    "avg_polarity": 0.715
+                },
+                {
+                    "brand": "Topicals",
+                    "review_count": 220,
+                    "avg_rating": 4.009,
+                    "avg_polarity": 0.446
+                },
+                {
+                    "brand": "Torriden",
+                    "review_count": 10,
+                    "avg_rating": 4.1,
+                    "avg_polarity": 0.77
+                },
+                {
+                    "brand": "Touchland",
+                    "review_count": 66,
+                    "avg_rating": 4.303,
+                    "avg_polarity": 0.829
+                },
+                {
+                    "brand": "Tower 28 Beauty",
+                    "review_count": 341,
+                    "avg_rating": 4.003,
+                    "avg_polarity": 0.614
+                },
+                {
+                    "brand": "Ultra Violette",
+                    "review_count": 50,
+                    "avg_rating": 2.94,
+                    "avg_polarity": 0.393
+                },
+                {
+                    "brand": "VIOLETTE_FR",
+                    "review_count": 188,
+                    "avg_rating": 4.239,
+                    "avg_polarity": 0.75
+                },
+                {
+                    "brand": "Vegamour",
+                    "review_count": 20,
+                    "avg_rating": 3.9,
+                    "avg_polarity": 0.668
+                },
+                {
+                    "brand": "Westman Atelier",
+                    "review_count": 76,
+                    "avg_rating": 3.395,
+                    "avg_polarity": 0.563
+                },
+                {
+                    "brand": "YSE Beauty",
+                    "review_count": 131,
+                    "avg_rating": 4.45,
+                    "avg_polarity": 0.802
+                },
+                {
+                    "brand": "Youth To The People",
+                    "review_count": 689,
+                    "avg_rating": 3.615,
+                    "avg_polarity": 0.444
+                },
+                {
+                    "brand": "banu",
+                    "review_count": 60,
+                    "avg_rating": 4.833,
+                    "avg_polarity": 0.81
+                },
+                {
+                    "brand": "caliray",
+                    "review_count": 150,
+                    "avg_rating": 3.52,
+                    "avg_polarity": 0.538
+                },
+                {
+                    "brand": "ciele",
+                    "review_count": 10,
+                    "avg_rating": 4.1,
+                    "avg_polarity": 0.687
+                },
+                {
+                    "brand": "fresh",
+                    "review_count": 362,
+                    "avg_rating": 3.751,
+                    "avg_polarity": 0.519
+                },
+                {
+                    "brand": "goop",
+                    "review_count": 160,
+                    "avg_rating": 3.844,
+                    "avg_polarity": 0.607
+                },
+                {
+                    "brand": "innisfree",
+                    "review_count": 478,
+                    "avg_rating": 4.301,
+                    "avg_polarity": 0.648
+                },
+                {
+                    "brand": "maude",
+                    "review_count": 120,
+                    "avg_rating": 3.7,
+                    "avg_polarity": 0.608
+                },
+                {
+                    "brand": "rhode",
+                    "review_count": 410,
+                    "avg_rating": 3.129,
+                    "avg_polarity": 0.338
+                },
+                {
+                    "brand": "tarte",
+                    "review_count": 80,
+                    "avg_rating": 3.475,
+                    "avg_polarity": 0.491
+                }
+            ],
+            category_distribution: [
+                {
+                    "category": "acne-products-acne-cream",
+                    "review_count": 785,
+                    "avg_rating": 3.981,
+                    "avg_polarity": 0.538
+                },
+                {
+                    "category": "anti-aging-tools",
+                    "review_count": 190,
+                    "avg_rating": 4.037,
+                    "avg_polarity": 0.617
+                },
+                {
+                    "category": "bath-gift-sets",
+                    "review_count": 165,
+                    "avg_rating": 4.63,
+                    "avg_polarity": 0.848
+                },
+                {
+                    "category": "bb-cc-cream-face-makeup",
+                    "review_count": 20,
+                    "avg_rating": 4.6,
+                    "avg_polarity": 0.774
+                },
+                {
+                    "category": "bb-cream-cc-cream",
+                    "review_count": 30,
+                    "avg_rating": 2.5,
+                    "avg_polarity": 0.072
+                },
+                {
+                    "category": "beauty-supplements-bath-body",
+                    "review_count": 10,
+                    "avg_rating": 3.3,
+                    "avg_polarity": 0.574
+                },
+                {
+                    "category": "blotting-paper-oil-control-skincare",
+                    "review_count": 10,
+                    "avg_rating": 4.6,
+                    "avg_polarity": 0.652
+                },
+                {
+                    "category": "blush",
+                    "review_count": 140,
+                    "avg_rating": 4.057,
+                    "avg_polarity": 0.654
+                },
+                {
+                    "category": "body-care",
+                    "review_count": 20,
+                    "avg_rating": 4.3,
+                    "avg_polarity": 0.48
+                },
+                {
+                    "category": "body-hyperpigmentation-products",
+                    "review_count": 20,
+                    "avg_rating": 3.0,
+                    "avg_polarity": 0.475
+                },
+                {
+                    "category": "body-lotion-body-oil",
+                    "review_count": 2816,
+                    "avg_rating": 3.956,
+                    "avg_polarity": 0.614
+                },
+                {
+                    "category": "body-mist-hair-mist",
+                    "review_count": 100,
+                    "avg_rating": 4.56,
+                    "avg_polarity": 0.666
+                },
+                {
+                    "category": "body-scrub-exfoliant",
+                    "review_count": 787,
+                    "avg_rating": 3.726,
+                    "avg_polarity": 0.515
+                },
+                {
+                    "category": "body-stretch-mark-firming-cream",
+                    "review_count": 30,
+                    "avg_rating": 3.1,
+                    "avg_polarity": 0.433
+                },
+                {
+                    "category": "body-wash-shower-gel",
+                    "review_count": 954,
+                    "avg_rating": 4.196,
+                    "avg_polarity": 0.684
+                },
+                {
+                    "category": "bronzer-makeup",
+                    "review_count": 10,
+                    "avg_rating": 4.1,
+                    "avg_polarity": 0.687
+                },
+                {
+                    "category": "bubble-bath-oil",
+                    "review_count": 80,
+                    "avg_rating": 4.0,
+                    "avg_polarity": 0.749
+                },
+                {
+                    "category": "cleanser",
+                    "review_count": 20,
+                    "avg_rating": 5.0,
+                    "avg_polarity": 0.886
+                },
+                {
+                    "category": "cleansing-oil-face-oil",
+                    "review_count": 1163,
+                    "avg_rating": 4.11,
+                    "avg_polarity": 0.558
+                },
+                {
+                    "category": "concealer",
+                    "review_count": 10,
+                    "avg_rating": 4.6,
+                    "avg_polarity": 0.842
+                },
+                {
+                    "category": "deodorant-antiperspirant",
+                    "review_count": 564,
+                    "avg_rating": 3.612,
+                    "avg_polarity": 0.511
+                },
+                {
+                    "category": "exfoliating-scrub-exfoliator",
+                    "review_count": 476,
+                    "avg_rating": 4.139,
+                    "avg_polarity": 0.597
+                },
+                {
+                    "category": "eye-cream-dark-circles",
+                    "review_count": 2008,
+                    "avg_rating": 3.475,
+                    "avg_polarity": 0.449
+                },
+                {
+                    "category": "eye-mask",
+                    "review_count": 190,
+                    "avg_rating": 4.068,
+                    "avg_polarity": 0.601
+                },
+                {
+                    "category": "face-creams",
+                    "review_count": 5285,
+                    "avg_rating": 3.918,
+                    "avg_polarity": 0.579
+                },
+                {
+                    "category": "face-mist-face-spray",
+                    "review_count": 1093,
+                    "avg_rating": 4.043,
+                    "avg_polarity": 0.598
+                },
+                {
+                    "category": "face-serum",
+                    "review_count": 5939,
+                    "avg_rating": 3.933,
+                    "avg_polarity": 0.564
+                },
+                {
+                    "category": "face-sunscreen",
+                    "review_count": 1772,
+                    "avg_rating": 3.554,
+                    "avg_polarity": 0.485
+                },
+                {
+                    "category": "face-tanner-self-tanner-face",
+                    "review_count": 100,
+                    "avg_rating": 3.83,
+                    "avg_polarity": 0.591
+                },
+                {
+                    "category": "face-wash-facial-cleanser",
+                    "review_count": 3779,
+                    "avg_rating": 3.997,
+                    "avg_polarity": 0.587
+                },
+                {
+                    "category": "face-wipes",
+                    "review_count": 40,
+                    "avg_rating": 3.575,
+                    "avg_polarity": 0.425
+                },
+                {
+                    "category": "facial-cleansing-brushes",
+                    "review_count": 30,
+                    "avg_rating": 3.3,
+                    "avg_polarity": 0.5
+                },
+                {
+                    "category": "facial-peels",
+                    "review_count": 360,
+                    "avg_rating": 3.825,
+                    "avg_polarity": 0.439
+                },
+                {
+                    "category": "facial-toner-skin-toner",
+                    "review_count": 1065,
+                    "avg_rating": 4.029,
+                    "avg_polarity": 0.556
+                },
+                {
+                    "category": "facial-treatment-masks",
+                    "review_count": 1107,
+                    "avg_rating": 4.129,
+                    "avg_polarity": 0.603
+                },
+                {
+                    "category": "feminine-care",
+                    "review_count": 30,
+                    "avg_rating": 4.4,
+                    "avg_polarity": 0.818
+                },
+                {
+                    "category": "foundation-makeup",
+                    "review_count": 80,
+                    "avg_rating": 3.588,
+                    "avg_polarity": 0.566
+                },
+                {
+                    "category": "hair-clips-hair-bands",
+                    "review_count": 20,
+                    "avg_rating": 2.9,
+                    "avg_polarity": 0.195
+                },
+                {
+                    "category": "hair-oil-treatment",
+                    "review_count": 4,
+                    "avg_rating": 4.25,
+                    "avg_polarity": 0.534
+                },
+                {
+                    "category": "hair-supplements",
+                    "review_count": 110,
+                    "avg_rating": 4.127,
+                    "avg_polarity": 0.571
+                },
+                {
+                    "category": "hair-towels",
+                    "review_count": 10,
+                    "avg_rating": 4.6,
+                    "avg_polarity": 0.58
+                },
+                {
+                    "category": "hand-lotion-foot-cream",
+                    "review_count": 390,
+                    "avg_rating": 3.969,
+                    "avg_polarity": 0.646
+                },
+                {
+                    "category": "hand-sanitizer-soap",
+                    "review_count": 78,
+                    "avg_rating": 4.346,
+                    "avg_polarity": 0.813
+                },
+                {
+                    "category": "holistic-wellness",
+                    "review_count": 40,
+                    "avg_rating": 3.925,
+                    "avg_polarity": 0.51
+                },
+                {
+                    "category": "intimate-care",
+                    "review_count": 320,
+                    "avg_rating": 4.016,
+                    "avg_polarity": 0.665
+                },
+                {
+                    "category": "lip-balm-lip-care",
+                    "review_count": 1293,
+                    "avg_rating": 3.701,
+                    "avg_polarity": 0.551
+                },
+                {
+                    "category": "lip-balm-treatments-lips-makeup",
+                    "review_count": 458,
+                    "avg_rating": 3.583,
+                    "avg_polarity": 0.473
+                },
+                {
+                    "category": "lip-gloss",
+                    "review_count": 120,
+                    "avg_rating": 3.983,
+                    "avg_polarity": 0.641
+                },
+                {
+                    "category": "lip-oil",
+                    "review_count": 200,
+                    "avg_rating": 3.135,
+                    "avg_polarity": 0.505
+                },
+                {
+                    "category": "lip-plumper",
+                    "review_count": 30,
+                    "avg_rating": 3.333,
+                    "avg_polarity": 0.365
+                },
+                {
+                    "category": "lip-stain",
+                    "review_count": 40,
+                    "avg_rating": 4.5,
+                    "avg_polarity": 0.864
+                },
+                {
+                    "category": "lipstick",
+                    "review_count": 40,
+                    "avg_rating": 3.7,
+                    "avg_polarity": 0.684
+                },
+                {
+                    "category": "liquid-lipstick",
+                    "review_count": 30,
+                    "avg_rating": 4.7,
+                    "avg_polarity": 0.671
+                },
+                {
+                    "category": "luminizer-luminous-makeup",
+                    "review_count": 30,
+                    "avg_rating": 2.233,
+                    "avg_polarity": 0.118
+                },
+                {
+                    "category": "makeup-kits-makeup-sets",
+                    "review_count": 3,
+                    "avg_rating": 3.333,
+                    "avg_polarity": 0.752
+                },
+                {
+                    "category": "makeup-primer-face-primer",
+                    "review_count": 120,
+                    "avg_rating": 4.075,
+                    "avg_polarity": 0.576
+                },
+                {
+                    "category": "makeup-remover-skincare",
+                    "review_count": 239,
+                    "avg_rating": 3.36,
+                    "avg_polarity": 0.398
+                },
+                {
+                    "category": "makeup-removers",
+                    "review_count": 30,
+                    "avg_rating": 4.167,
+                    "avg_polarity": 0.677
+                },
+                {
+                    "category": "mascara",
+                    "review_count": 30,
+                    "avg_rating": 4.3,
+                    "avg_polarity": 0.521
+                },
+                {
+                    "category": "mini-bath-products",
+                    "review_count": 140,
+                    "avg_rating": 4.286,
+                    "avg_polarity": 0.709
+                },
+                {
+                    "category": "mini-hair-products",
+                    "review_count": 10,
+                    "avg_rating": 3.7,
+                    "avg_polarity": 0.731
+                },
+                {
+                    "category": "mini-makeup",
+                    "review_count": 140,
+                    "avg_rating": 3.493,
+                    "avg_polarity": 0.579
+                },
+                {
+                    "category": "mini-perfume",
+                    "review_count": 20,
+                    "avg_rating": 4.4,
+                    "avg_polarity": 0.739
+                },
+                {
+                    "category": "mini-skincare",
+                    "review_count": 1420,
+                    "avg_rating": 3.654,
+                    "avg_polarity": 0.494
+                },
+                {
+                    "category": "mom-baby-bath-body",
+                    "review_count": 10,
+                    "avg_rating": 5.0,
+                    "avg_polarity": 0.884
+                },
+                {
+                    "category": "night-cream",
+                    "review_count": 188,
+                    "avg_rating": 4.223,
+                    "avg_polarity": 0.709
+                },
+                {
+                    "category": "perfume",
+                    "review_count": 50,
+                    "avg_rating": 3.7,
+                    "avg_polarity": 0.701
+                },
+                {
+                    "category": "perfume-gift-sets",
+                    "review_count": 8,
+                    "avg_rating": 4.5,
+                    "avg_polarity": 0.921
+                },
+                {
+                    "category": "professional-beauty-tools",
+                    "review_count": 7,
+                    "avg_rating": 3.714,
+                    "avg_polarity": 0.635
+                },
+                {
+                    "category": "scalp-massagers-rollers",
+                    "review_count": 10,
+                    "avg_rating": 4.9,
+                    "avg_polarity": 0.939
+                },
+                {
+                    "category": "self-tanner-self-tanning",
+                    "review_count": 300,
+                    "avg_rating": 3.647,
+                    "avg_polarity": 0.498
+                },
+                {
+                    "category": "setting-powder-face-powder",
+                    "review_count": 100,
+                    "avg_rating": 3.91,
+                    "avg_polarity": 0.549
+                },
+                {
+                    "category": "sheet-masks",
+                    "review_count": 129,
+                    "avg_rating": 3.45,
+                    "avg_polarity": 0.427
+                },
+                {
+                    "category": "shop-travel-size-bath-products",
+                    "review_count": 40,
+                    "avg_rating": 4.5,
+                    "avg_polarity": 0.83
+                },
+                {
+                    "category": "shop-travel-size-hair-products",
+                    "review_count": 20,
+                    "avg_rating": 3.4,
+                    "avg_polarity": 0.234
+                },
+                {
+                    "category": "shop-travel-size-makeup",
+                    "review_count": 70,
+                    "avg_rating": 3.643,
+                    "avg_polarity": 0.521
+                },
+                {
+                    "category": "shop-travel-size-skincare",
+                    "review_count": 20,
+                    "avg_rating": 3.5,
+                    "avg_polarity": 0.371
+                },
+                {
+                    "category": "skin-care-gift-sets",
+                    "review_count": 40,
+                    "avg_rating": 4.675,
+                    "avg_polarity": 0.81
+                },
+                {
+                    "category": "skin-care-sets-travel-value",
+                    "review_count": 2061,
+                    "avg_rating": 4.168,
+                    "avg_polarity": 0.68
+                },
+                {
+                    "category": "skin-care-tools",
+                    "review_count": 54,
+                    "avg_rating": 3.889,
+                    "avg_polarity": 0.585
+                },
+                {
+                    "category": "sunscreen",
+                    "review_count": 74,
+                    "avg_rating": 2.932,
+                    "avg_polarity": 0.272
+                },
+                {
+                    "category": "sunscreen-bath-body",
+                    "review_count": 60,
+                    "avg_rating": 3.3,
+                    "avg_polarity": 0.398
+                },
+                {
+                    "category": "tinted-moisturizer",
+                    "review_count": 170,
+                    "avg_rating": 3.3,
+                    "avg_polarity": 0.412
+                },
+                {
+                    "category": "vitamins-for-hair-skin-nails",
+                    "review_count": 160,
+                    "avg_rating": 4.0,
+                    "avg_polarity": 0.55
+                },
+                {
+                    "category": "wellness-products",
+                    "review_count": 20,
+                    "avg_rating": 4.5,
+                    "avg_polarity": 0.953
+                }
+            ],
+            rating_polarity_comparison: {
+                correlation: 0.6273137176444225,
+                rating_groups: {
+                    "1.0": { count: 5822, mean: -0.13267169357609068, std: 0.5868573587551008, min: -0.9848, max: 0.9892, q1: -0.6705, median: -0.2462, q3: 0.3971 },
+                    "2.0": { count: 3176, mean: 0.16577232367758185, std: 0.5909803349746025, min: -0.977, max: 0.995, q1: -0.3563, median: 0.25, q3: 0.713125 },
+                    "3.0": { count: 3298, mean: 0.44367325651910244, std: 0.5281801167957305, min: -0.9565, max: 0.9965, q1: 0.125, median: 0.6347, q3: 0.873 },
+                    "4.0": { count: 4934, mean: 0.730070186461289, std: 0.35251144135060203, min: -0.96, max: 0.9985, q1: 0.68875, median: 0.8671, q3: 0.9459 },
+                    "5.0": { count: 23004, mean: 0.7859743435924188, std: 0.3042442361464611, min: -0.9382, max: 0.999, q1: 0.7579, median: 0.902, q3: 0.9569 }
+                },
+                sample_data: [
+                    { rating_value: 3.0, polarity_score: -0.0772 }, { rating_value: 5.0, polarity_score: 0.126 },
+                    { rating_value: 5.0, polarity_score: 0.8135 }, { rating_value: 4.0, polarity_score: 0.9744 },
+                    { rating_value: 3.0, polarity_score: 0.3278 }, { rating_value: 4.0, polarity_score: 0.9813 },
+                    { rating_value: 5.0, polarity_score: 0.9294 }, { rating_value: 1.0, polarity_score: -0.8616 },
+                    { rating_value: 1.0, polarity_score: 0.9344 }, { rating_value: 3.0, polarity_score: -0.0772 },
+                    { rating_value: 4.0, polarity_score: 0.7906 }, { rating_value: 2.0, polarity_score: 0.0 },
+                    { rating_value: 4.0, polarity_score: -0.4782 }, { rating_value: 5.0, polarity_score: 0.7076 },
+                    { rating_value: 5.0, polarity_score: 0.0 }, { rating_value: 5.0, polarity_score: 0.9142 },
+                    { rating_value: 5.0, polarity_score: 0.8519 }, { rating_value: 4.0, polarity_score: 0.8439 },
+                    { rating_value: 2.0, polarity_score: 0.565 }, { rating_value: 5.0, polarity_score: 0.1779 },
+                    { rating_value: 2.0, polarity_score: 0.4003 }, { rating_value: 2.0, polarity_score: -0.8935 },
+                    { rating_value: 2.0, polarity_score: 0.5239 }, { rating_value: 5.0, polarity_score: 0.9716 },
+                    { rating_value: 5.0, polarity_score: 0.8955 }, { rating_value: 5.0, polarity_score: 0.9463 },
+                    { rating_value: 5.0, polarity_score: 0.9568 }, { rating_value: 5.0, polarity_score: 0.7338 },
+                    { rating_value: 5.0, polarity_score: 0.9756 }, { rating_value: 5.0, polarity_score: 0.9635 },
+                    { rating_value: 5.0, polarity_score: 0.7237 }, { rating_value: 1.0, polarity_score: 0.8976 },
+                    { rating_value: 5.0, polarity_score: 0.9798 }, { rating_value: 5.0, polarity_score: -0.5052 },
+                    { rating_value: 5.0, polarity_score: 0.3182 }, { rating_value: 5.0, polarity_score: 0.3365 },
+                    { rating_value: 5.0, polarity_score: 0.7865 }, { rating_value: 4.0, polarity_score: 0.8977 },
+                    { rating_value: 5.0, polarity_score: 0.8684 }, { rating_value: 5.0, polarity_score: 0.5419 },
+                    { rating_value: 5.0, polarity_score: 0.8516 }, { rating_value: 1.0, polarity_score: -0.8701 },
+                    { rating_value: 1.0, polarity_score: 0.501 }, { rating_value: 1.0, polarity_score: -0.4404 },
+                    { rating_value: 5.0, polarity_score: 0.8899 }, { rating_value: 1.0, polarity_score: -0.2255 },
+                    { rating_value: 5.0, polarity_score: 0.6239 }, { rating_value: 5.0, polarity_score: 0.3412 },
+                    { rating_value: 5.0, polarity_score: 0.0772 }, { rating_value: 5.0, polarity_score: 0.7871 },
+                    { rating_value: 5.0, polarity_score: 0.4374 }, { rating_value: 3.0, polarity_score: 0.4669 },
+                    { rating_value: 5.0, polarity_score: 0.9615 }, { rating_value: 5.0, polarity_score: 0.9697 },
+                    { rating_value: 5.0, polarity_score: 0.9538 }, { rating_value: 5.0, polarity_score: 0.963 },
+                    { rating_value: 3.0, polarity_score: 0.6593 }, { rating_value: 5.0, polarity_score: 0.9547 },
+                    { rating_value: 5.0, polarity_score: 0.9609 }, { rating_value: 2.0, polarity_score: 0.8762 },
+                    { rating_value: 5.0, polarity_score: 0.7334 }, { rating_value: 1.0, polarity_score: -0.8374 },
+                    { rating_value: 4.0, polarity_score: 0.836 }, { rating_value: 5.0, polarity_score: 0.7906 },
+                    { rating_value: 5.0, polarity_score: 0.5255 }, { rating_value: 4.0, polarity_score: -0.3248 },
+                    { rating_value: 4.0, polarity_score: 0.8906 }, { rating_value: 4.0, polarity_score: 0.715 },
+                    { rating_value: 5.0, polarity_score: 0.7093 }, { rating_value: 1.0, polarity_score: 0.2942 },
+                    { rating_value: 5.0, polarity_score: 0.0 }, { rating_value: 5.0, polarity_score: 0.2382 },
+                    { rating_value: 5.0, polarity_score: 0.0 }, { rating_value: 1.0, polarity_score: -0.357 },
+                    { rating_value: 4.0, polarity_score: 0.8622 }, { rating_value: 1.0, polarity_score: 0.3252 },
+                    { rating_value: 5.0, polarity_score: 0.6115 }, { rating_value: 5.0, polarity_score: 0.9708 },
+                    { rating_value: 5.0, polarity_score: 0.9326 }, { rating_value: 5.0, polarity_score: 0.4404 },
+                    { rating_value: 5.0, polarity_score: 0.6124 }, { rating_value: 1.0, polarity_score: 0.0 },
+                    { rating_value: 5.0, polarity_score: 0.9766 }, { rating_value: 5.0, polarity_score: 0.6963 },
+                    { rating_value: 5.0, polarity_score: 0.1901 }, { rating_value: 5.0, polarity_score: 0.9133 },
+                    { rating_value: 5.0, polarity_score: 0.8746 }, { rating_value: 5.0, polarity_score: 0.9188 },
+                    { rating_value: 2.0, polarity_score: 0.8987 }, { rating_value: 5.0, polarity_score: 0.873 },
+                    { rating_value: 5.0, polarity_score: 0.7835 }, { rating_value: 1.0, polarity_score: -0.8976 },
+                    { rating_value: 1.0, polarity_score: -0.7202 }, { rating_value: 2.0, polarity_score: -0.5709 },
+                    { rating_value: 1.0, polarity_score: -0.7351 }, { rating_value: 5.0, polarity_score: 0.0129 },
+                    { rating_value: 5.0, polarity_score: 0.974 }, { rating_value: 5.0, polarity_score: 0.7468 },
+                    { rating_value: 1.0, polarity_score: 0.7351 }, { rating_value: 4.0, polarity_score: 0.9475 }
+                ]
+            }
+        };
+
+        // 初始化所有图表
+        let sentimentChart, ratingChart, priceChart, brandChart, categoryChart, correlationChart;
+        let animationEnabled = true;
+
+        function initCharts() {
+            initSentimentChart();
+            initRatingChart();
+            initPriceChart();
+            initBrandChart();
+            initCategoryChart();
+            initCorrelationChart();
+            updateBrandTable();
+            updateDataOverview();
+            
+            // 添加动态效果
+            addDynamicEffects();
+        }
+
+        function initSentimentChart() {
+            const chartDom = document.getElementById('sentimentChart');
+            sentimentChart = echarts.init(chartDom);
+            
+            const data = chartData.sentiment_distribution;
+            const option = {
+                title: {
+                    text: '情感倾向分布',
+                    left: 'center',
+                    top: 20,
+                    textStyle: { fontSize: 20, fontWeight: 'bold', color: '#5A3D5C' }
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c} ({d}%)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#FFB6C1',
+                    borderWidth: 1,
+                    textStyle: { color: '#5A3D5C' },
+                    extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 10px;'
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 'left',
+                    top: 'center',
+                    textStyle: { fontSize: 14, color: '#7A5A7C' }
+                },
+                series: [
+                    {
+                        name: '情感分布',
+                        type: 'pie',
+                        radius: ['45%', '75%'],
+                        center: ['60%', '50%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 4,
+                            shadowColor: 'rgba(0, 0, 0, 0.1)',
+                            shadowBlur: 10
+                        },
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: 26,
+                                fontWeight: 'bold',
+                                color: '#5A3D5C'
+                            },
+                            itemStyle: {
+                                shadowColor: 'rgba(0, 0, 0, 0.2)',
+                                shadowBlur: 20
+                            }
+                        },
+                        labelLine: { show: false },
+                        data: data.map(item => ({
+                            value: item.count,
+                            name: item.sentiment === 'positive' ? '正面 😊' : 
+                                  item.sentiment === 'negative' ? '负面 😞' : '中性 😐',
+                            itemStyle: {
+                                color: item.sentiment === 'positive' ? '#FF69B4' : 
+                                       item.sentiment === 'negative' ? '#FF3C6E' : '#FFB6C1'
+                            }
+                        })),
+                        animationType: 'scale',
+                        animationEasing: 'elasticOut',
+                        animationDelay: function (idx) {
+                            return Math.random() * 200;
+                        }
+                    }
+                ],
+                backgroundColor: 'transparent'
+            };
+            
+            sentimentChart.setOption(option);
+            window.addEventListener('resize', () => sentimentChart.resize());
+        }
+
+        function initRatingChart() {
+            const chartDom = document.getElementById('ratingChart');
+            ratingChart = echarts.init(chartDom);
+            
+            const dist = chartData.rating_distribution.distribution;
+            const labels = Object.keys(dist).sort();
+            const data = labels.map(key => dist[key]);
+            const avgRating = chartData.rating_distribution.mean;
+            
+            const option = {
+                title: {
+                    text: '评分分布 (平均分: ' + avgRating.toFixed(2) + ')',
+                    left: 'center',
+                    top: 20,
+                    textStyle: { fontSize: 20, fontWeight: 'bold', color: '#5A3D5C' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const rating = params[0].axisValue;
+                        const count = params[0].data;
+                        const percentage = ((count / chartData.overview.total_reviews) * 100).toFixed(1);
+                        return `<div style="font-weight: bold; color: #5A3D5C; margin-bottom: 8px;">评分 ${rating}星</div>
+                               <div style="margin-bottom: 5px;">数量: <span style="font-weight: bold; color: #FF69B4;">${count}</span></div>
+                               <div>占比: <span style="font-weight: bold; color: #FF69B4;">${percentage}%</span></div>`;
+                    },
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#FFB6C1',
+                    borderWidth: 1,
+                    extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 10px;'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: labels.map(label => label + '星'),
+                    axisLabel: { fontSize: 16, fontWeight: 'bold', color: '#5A3D5C' },
+                    axisLine: { lineStyle: { color: '#FFC2D6' } },
+                    axisTick: { lineStyle: { color: '#FFC2D6' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '评论数量',
+                    nameTextStyle: { fontSize: 14, padding: [0, 0, 0, 10], color: '#5A3D5C' },
+                    axisLine: { show: true, lineStyle: { color: '#FFC2D6' } },
+                    splitLine: { lineStyle: { color: '#FFE6F2', type: 'dashed' } }
+                },
+                series: [{
+                    data: data,
+                    type: 'bar',
+                    itemStyle: {
+                        color: function(params) {
+                            const colors = ['#FF3C6E', '#FF6B95', '#FF8EC6', '#FFB6C1', '#FF69B4'];
+                            return colors[params.dataIndex] || '#FFB6C1';
+                        },
+                        borderRadius: [12, 12, 0, 0],
+                        shadowColor: 'rgba(255, 105, 180, 0.3)',
+                        shadowBlur: 10
+                    },
+                    barWidth: '65%',
+                    label: {
+                        show: true,
+                        position: 'top',
+                        formatter: '{c}',
+                        fontSize: 14,
+                        fontWeight: 'bold',
+                        color: '#5A3D5C'
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowColor: 'rgba(255, 105, 180, 0.5)',
+                            shadowBlur: 20
+                        }
+                    },
+                    animationType: 'scale',
+                    animationEasing: 'elasticOut'
+                }],
+                grid: {
+                    left: '10%',
+                    right: '10%',
+                    bottom: '15%',
+                    top: '20%',
+                    containLabel: true
+                },
+                backgroundColor: 'transparent'
+            };
+            
+            ratingChart.setOption(option);
+            window.addEventListener('resize', () => ratingChart.resize());
+        }
+
+        function initPriceChart() {
+            const chartDom = document.getElementById('priceChart');
+            priceChart = echarts.init(chartDom);
+            
+            const dist = chartData.price_distribution.distribution;
+            const labels = chartData.price_distribution.price_ranges;
+            const data = labels.map(key => dist[key]);
+            const avgPrice = chartData.price_distribution.mean;
+            
+            const option = {
+                title: {
+                    text: '价格分布 (平均价格: $' + avgPrice.toFixed(2) + ')',
+                    left: 'center',
+                    top: 20,
+                    textStyle: { fontSize: 20, fontWeight: 'bold', color: '#5A3D5C' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const priceRange = params[0].axisValue;
+                        const count = params[0].data;
+                        const percentage = ((count / chartData.overview.total_reviews) * 100).toFixed(1);
+                        return `<div style="font-weight: bold; color: #5A3D5C; margin-bottom: 8px;">价格区间: ${priceRange}</div>
+                               <div style="margin-bottom: 5px;">评论数量: <span style="font-weight: bold; color: #FF69B4;">${count}</span></div>
+                               <div>占比: <span style="font-weight: bold; color: #FF69B4;">${percentage}%</span></div>`;
+                    },
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#FFB6C1',
+                    borderWidth: 1,
+                    extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 10px;'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: labels,
+                    axisLabel: {
+                        fontSize: 11,
+                        rotate: 45,
+                        interval: 0,
+                        color: '#5A3D5C'
+                    },
+                    axisLine: { lineStyle: { color: '#FFC2D6' } },
+                    axisTick: { lineStyle: { color: '#FFC2D6' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '评论数量',
+                    nameTextStyle: { fontSize: 14, padding: [0, 0, 0, 10], color: '#5A3D5C' },
+                    axisLine: { show: true, lineStyle: { color: '#FFC2D6' } },
+                    splitLine: { lineStyle: { color: '#FFE6F2', type: 'dashed' } }
+                },
+                series: [{
+                    data: data,
+                    type: 'bar',
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#FFB6C1' },
+                            { offset: 0.5, color: '#FF8EC6' },
+                            { offset: 1, color: '#FF69B4' }
+                        ]),
+                        borderRadius: [12, 12, 0, 0],
+                        shadowColor: 'rgba(255, 105, 180, 0.3)',
+                        shadowBlur: 10
+                    },
+                    barWidth: '85%',
+                    emphasis: {
+                        itemStyle: {
+                            shadowColor: 'rgba(255, 105, 180, 0.5)',
+                            shadowBlur: 20
+                        }
+                    },
+                    animationType: 'scale',
+                    animationEasing: 'elasticOut'
+                }],
+                grid: {
+                    left: '10%',
+                    right: '10%',
+                    bottom: '30%',
+                    top: '20%',
+                    containLabel: true
+                },
+                backgroundColor: 'transparent'
+            };
+            
+            priceChart.setOption(option);
+            window.addEventListener('resize', () => priceChart.resize());
+        }
+
+        function initBrandChart() {
+            const chartDom = document.getElementById('brandChart');
+            brandChart = echarts.init(chartDom);
+            updateBrandChart();
+        }
+
+        function updateBrandChart() {
+            const sortBy = document.getElementById('brandSort').value;
+            const limit = parseInt(document.getElementById('brandLimit').value);
+            const chartType = document.getElementById('brandChartType').value;
+            
+            let data = [...chartData.brand_distribution];
+            
+            // 排序
+            data.sort((a, b) => {
+                if (sortBy === 'count') return b.review_count - a.review_count;
+                if (sortBy === 'rating') return b.avg_rating - a.avg_rating;
+                if (sortBy === 'polarity') return b.avg_polarity - a.avg_polarity;
+                return 0;
+            });
+            
+            // 限制数量
+            data = data.slice(0, limit);
+            
+            const labels = data.map(item => item.brand);
+            const chartDataValues = data.map(item => {
+                if (sortBy === 'count') return item.review_count;
+                if (sortBy === 'rating') return item.avg_rating;
+                if (sortBy === 'polarity') return item.avg_polarity;
+                return 0;
+            });
+            
+            const chartLabel = {
+                'count': '评论数量',
+                'rating': '平均评分',
+                'polarity': '平均情感分数'
+            }[sortBy];
+            
+            const option = {
+                title: {
+                    text: `品牌${chartLabel}排名 (前${limit}名)`,
+                    left: 'center',
+                    top: 20,
+                    textStyle: { fontSize: 20, fontWeight: 'bold', color: '#5A3D5C' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: function(params) {
+                        const item = data[params[0].dataIndex];
+                        return `
+                            <div style="font-weight: bold; color: #5A3D5C; margin-bottom: 10px;">${item.brand}</div>
+                            <div style="margin-bottom: 5px;">评论数量: <span style="font-weight: bold; color: #FF69B4;">${item.review_count}</span></div>
+                            <div style="margin-bottom: 5px;">平均评分: <span style="font-weight: bold; color: #FF69B4;">${item.avg_rating.toFixed(2)}</span></div>
+                            <div>平均情感分数: <span style="font-weight: bold; color: #FF69B4;">${item.avg_polarity.toFixed(3)}</span></div>
+                        `;
+                    },
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#FFB6C1',
+                    borderWidth: 1,
+                    extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 10px;'
+                },
+                xAxis: {
+                    type: chartType === 'bar' ? 'value' : 'category',
+                    name: chartLabel,
+                    nameTextStyle: { fontSize: 14, color: '#5A3D5C' },
+                    axisLine: { lineStyle: { color: '#FFC2D6' } },
+                    splitLine: { lineStyle: { color: '#FFE6F2', type: 'dashed' } },
+                    data: chartType === 'line' ? labels : null
+                },
+                yAxis: {
+                    type: chartType === 'bar' ? 'category' : 'value',
+                    data: chartType === 'bar' ? labels : null,
+                    axisLabel: { fontSize: 12, color: '#5A3D5C' },
+                    axisLine: { lineStyle: { color: '#FFC2D6' } },
+                    splitLine: { lineStyle: { color: '#FFE6F2', type: 'dashed' } }
+                },
+                series: [{
+                    data: chartDataValues,
+                    type: chartType,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+                            { offset: 0, color: '#F093FB' },
+                            { offset: 0.5, color: '#F5576C' },
+                            { offset: 1, color: '#FF3C6E' }
+                        ]),
+                        borderRadius: chartType === 'bar' ? [0, 12, 12, 0] : 0,
+                        shadowColor: 'rgba(255, 60, 110, 0.3)',
+                        shadowBlur: 10
+                    },
+                    label: {
+                        show: chartType === 'bar',
+                        position: 'right',
+                        formatter: function(params) {
+                            if (sortBy === 'rating') return params.value.toFixed(2);
+                            if (sortBy === 'polarity') return params.value.toFixed(3);
+                            return params.value;
+                        },
+                        fontSize: 12,
+                        fontWeight: 'bold',
+                        color: '#5A3D5C'
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowColor: 'rgba(255, 60, 110, 0.5)',
+                            shadowBlur: 20
+                        }
+                    },
+                    lineStyle: {
+                        width: 4,
+                        shadowColor: 'rgba(255, 60, 110, 0.3)',
+                        shadowBlur: 10
+                    },
+                    symbolSize: 8,
+                    animationType: 'scale',
+                    animationEasing: 'elasticOut'
+                }],
+                grid: {
+                    left: '5%',
+                    right: '15%',
+                    bottom: '10%',
+                    top: '20%',
+                    containLabel: true
+                },
+                backgroundColor: 'transparent'
+            };
+            
+            if (brandChart) {
+                brandChart.setOption(option);
+            }
+            window.addEventListener('resize', () => brandChart.resize());
+        }
+
+        function initCategoryChart() {
+            const chartDom = document.getElementById('categoryChart');
+            categoryChart = echarts.init(chartDom);
+            updateCategoryChart();
+        }
+
+        function updateCategoryChart() {
+            const sortBy = document.getElementById('categorySort').value;
+            const limit = parseInt(document.getElementById('categoryLimit').value);
+            
+            let data = [...chartData.category_distribution];
+            
+            // 排序
+            data.sort((a, b) => {
+                if (sortBy === 'count') return b.review_count - a.review_count;
+                if (sortBy === 'rating') return b.avg_rating - a.avg_rating;
+                if (sortBy === 'polarity') return b.avg_polarity - a.avg_polarity;
+                return 0;
+            });
+            
+            // 限制数量
+            data = data.slice(0, limit);
+            
+            const labels = data.map(item => {
+                // 简化品类名称显示
+                const shortName = item.category.length > 25 ? 
+                    item.category.substring(0, 25) + '...' : item.category;
+                return shortName;
+            });
+            
+            const chartDataValues = data.map(item => {
+                if (sortBy === 'count') return item.review_count;
+                if (sortBy === 'rating') return item.avg_rating;
+                if (sortBy === 'polarity') return item.avg_polarity;
+                return 0;
+            });
+            
+            const chartLabel = {
+                'count': '评论数量',
+                'rating': '平均评分',
+                'polarity': '平均情感分数'
+            }[sortBy];
+            
+            const option = {
+                title: {
+                    text: `品类${chartLabel}排名 (前${limit}名)`,
+                    left: 'center',
+                    top: 20,
+                    textStyle: { fontSize: 20, fontWeight: 'bold', color: '#5A3D5C' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: function(params) {
+                        const item = data[params[0].dataIndex];
+                        return `
+                            <div style="font-weight: bold; color: #5A3D5C; margin-bottom: 10px;">${item.category}</div>
+                            <div style="margin-bottom: 5px;">评论数量: <span style="font-weight: bold; color: #FF69B4;">${item.review_count}</span></div>
+                            <div style="margin-bottom: 5px;">平均评分: <span style="font-weight: bold; color: #FF69B4;">${item.avg_rating.toFixed(2)}</span></div>
+                            <div>平均情感分数: <span style="font-weight: bold; color: #FF69B4;">${item.avg_polarity.toFixed(3)}</span></div>
+                        `;
+                    },
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#FFB6C1',
+                    borderWidth: 1,
+                    extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 10px;'
+                },
+                xAxis: {
+                    type: 'value',
+                    name: chartLabel,
+                    nameTextStyle: { fontSize: 14, color: '#5A3D5C' },
+                    axisLine: { lineStyle: { color: '#FFC2D6' } },
+                    splitLine: { lineStyle: { color: '#FFE6F2', type: 'dashed' } }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: labels,
+                    axisLabel: { fontSize: 12, color: '#5A3D5C' },
+                    axisLine: { lineStyle: { color: '#FFC2D6' } }
+                },
+                series: [{
+                    data: chartDataValues,
+                    type: 'bar',
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+                            { offset: 0, color: '#667EEA' },
+                            { offset: 0.5, color: '#764BA2' },
+                            { offset: 1, color: '#9D4B7C' }
+                        ]),
+                        borderRadius: [0, 12, 12, 0],
+                        shadowColor: 'rgba(157, 75, 124, 0.3)',
+                        shadowBlur: 10
+                    },
+                    label: {
+                        show: true,
+                        position: 'right',
+                        formatter: function(params) {
+                            if (sortBy === 'rating') return params.value.toFixed(2);
+                            if (sortBy === 'polarity') return params.value.toFixed(3);
+                            return params.value;
+                        },
+                        fontSize: 12,
+                        fontWeight: 'bold',
+                        color: '#5A3D5C'
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowColor: 'rgba(157, 75, 124, 0.5)',
+                            shadowBlur: 20
+                        }
+                    },
+                    animationType: 'scale',
+                    animationEasing: 'elasticOut'
+                }],
+                grid: {
+                    left: '5%',
+                    right: '15%',
+                    bottom: '10%',
+                    top: '20%',
+                    containLabel: true
+                },
+                backgroundColor: 'transparent'
+            };
+            
+            if (categoryChart) {
+                categoryChart.setOption(option);
+            }
+            window.addEventListener('resize', () => categoryChart.resize());
+        }
+
+        function initCorrelationChart() {
+            const chartDom = document.getElementById('correlationChart');
+            correlationChart = echarts.init(chartDom);
+            
+            const sampleData = chartData.rating_polarity_comparison.sample_data;
+            const correlation = chartData.rating_polarity_comparison.correlation;
+            
+            // 准备散点图数据
+            const scatterData = sampleData.map(item => [item.rating_value, item.polarity_score]);
+            
+            // 计算回归线
+            const n = scatterData.length;
+            let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            scatterData.forEach(item => {
+                sumX += item[0];
+                sumY += item[1];
+                sumXY += item[0] * item[1];
+                sumX2 += item[0] * item[0];
+            });
+            
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+            
+            const regressionLine = [];
+            for (let x = 1; x <= 5; x += 0.1) {
+                regressionLine.push([x, slope * x + intercept]);
+            }
+            
+            // 为不同评分组添加不同颜色
+            const colors = ['#FF3C6E', '#FF6B95', '#FF8EC6', '#FFB6C1', '#FF69B4'];
+            
+            const option = {
+                title: {
+                    text: `评分 vs 情感分数 (相关系数: ${correlation.toFixed(3)})`,
+                    left: 'center',
+                    top: 20,
+                    textStyle: { fontSize: 20, fontWeight: 'bold', color: '#5A3D5C' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        if (params[0].componentSubType === 'scatter') {
+                            const rating = params[0].data[0];
+                            const polarity = params[0].data[1];
+                            const ratingGroup = Math.floor(rating);
+                            const groupStats = chartData.rating_polarity_comparison.rating_groups[ratingGroup + ".0"];
+                            return `<div style="font-weight: bold; color: #5A3D5C; margin-bottom: 8px;">评分: ${rating.toFixed(1)}</div>
+                                   <div style="margin-bottom: 5px;">情感分数: <span style="font-weight: bold; color: #FF69B4;">${polarity.toFixed(4)}</span></div>
+                                   <div style="margin-bottom: 5px;">同组平均: <span style="font-weight: bold; color: #FF69B4;">${groupStats.mean.toFixed(4)}</span></div>
+                                   <div>同组样本数: <span style="font-weight: bold; color: #FF69B4;">${groupStats.count}</span></div>`;
+                        }
+                        return '';
+                    },
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#FFB6C1',
+                    borderWidth: 1,
+                    extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 10px;'
+                },
+                xAxis: {
+                    type: 'value',
+                    name: '评分',
+                    min: 0.5,
+                    max: 5.5,
+                    interval: 1,
+                    axisLine: { lineStyle: { color: '#FFC2D6' } },
+                    splitLine: { lineStyle: { color: '#FFE6F2', type: 'dashed' } },
+                    axisLabel: { color: '#5A3D5C' }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '情感分数',
+                    axisLine: { lineStyle: { color: '#FFC2D6' } },
+                    splitLine: { lineStyle: { color: '#FFE6F2', type: 'dashed' } },
+                    axisLabel: { color: '#5A3D5C' }
+                },
+                series: [
+                    {
+                        name: '数据点',
+                        type: 'scatter',
+                        data: scatterData,
+                        symbolSize: 8,
+                        itemStyle: {
+                            color: function(params) {
+                                const rating = params.data[0];
+                                const ratingIndex = Math.min(4, Math.max(0, Math.floor(rating) - 1));
+                                return colors[ratingIndex];
+                            },
+                            opacity: 0.7,
+                            shadowColor: 'rgba(0, 0, 0, 0.1)',
+                            shadowBlur: 5
+                        },
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 15,
+                                shadowColor: 'rgba(255, 105, 180, 0.5)'
+                            }
+                        },
+                        animationType: 'scale',
+                        animationEasing: 'elasticOut',
+                        animationDelay: function (idx) {
+                            return idx * 2;
+                        }
+                    },
+                    {
+                        name: '回归线',
+                        type: 'line',
+                        data: regressionLine,
+                        symbol: 'none',
+                        lineStyle: {
+                            color: '#9D4B7C',
+                            width: 4,
+                            type: 'solid',
+                            shadowColor: 'rgba(157, 75, 124, 0.3)',
+                            shadowBlur: 10
+                        },
+                        smooth: true
+                    }
+                ],
+                grid: {
+                    left: '10%',
+                    right: '10%',
+                    bottom: '15%',
+                    top: '20%',
+                    containLabel: true
+                },
+                legend: {
+                    bottom: 0,
+                    left: 'center',
+                    data: ['数据点', '回归线'],
+                    textStyle: { color: '#5A3D5C' }
+                },
+                backgroundColor: 'transparent'
+            };
+            
+            correlationChart.setOption(option);
+            window.addEventListener('resize', () => correlationChart.resize());
+        }
+
+        function updateBrandTable() {
+            const tbody = document.getElementById('brandTableBody');
+            const data = [...chartData.brand_distribution];
+            
+            // 按评论数量排序
+            data.sort((a, b) => b.review_count - a.review_count);
+            
+            // 只显示前20个品牌
+            const displayData = data.slice(0, 20);
+            
+            let html = '';
+            displayData.forEach(item => {
+                const ratingClass = `rating-${Math.min(5, Math.max(1, Math.round(item.avg_rating)))}`;
+                let performance = '';
+                let performanceClass = '';
+                
+                if (item.avg_rating >= 4.5) {
+                    performance = '优秀';
+                    performanceClass = 'rating-5';
+                } else if (item.avg_rating >= 4.0) {
+                    performance = '良好';
+                    performanceClass = 'rating-4';
+                } else if (item.avg_rating >= 3.5) {
+                    performance = '中等';
+                    performanceClass = 'rating-3';
+                } else if (item.avg_rating >= 3.0) {
+                    performance = '一般';
+                    performanceClass = 'rating-2';
+                } else {
+                    performance = '较差';
+                    performanceClass = 'rating-1';
+                }
+                
+                html += `
+                    <tr>
+                        <td><strong style="color: #5A3D5C;">${item.brand}</strong></td>
+                        <td><span style="font-weight: 600; color: #FF69B4;">${item.review_count.toLocaleString()}</span></td>
+                        <td>
+                            <span class="rating-badge ${ratingClass}">
+                                ${item.avg_rating.toFixed(2)}
+                            </span>
+                        </td>
+                        <td><span style="font-weight: 600; color: #9D4B7C;">${item.avg_polarity.toFixed(3)}</span></td>
+                        <td><span class="rating-badge ${performanceClass}">${performance}</span></td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        function updateDataOverview() {
+            const overview = chartData.overview;
+            const rating = chartData.rating_distribution;
+            const price = chartData.price_distribution;
+            
+            // 更新日期信息
+            document.getElementById('dateMin').textContent = overview.date_range.min;
+            document.getElementById('dateMax').textContent = overview.date_range.max;
+            document.getElementById('dateRange').textContent = 
+                (new Date(overview.date_range.max).getFullYear() - new Date(overview.date_range.min).getFullYear()) + '年';
+            
+            // 更新价格信息
+            document.getElementById('priceMean').textContent = '$' + price.mean.toFixed(2);
+            document.getElementById('priceMedian').textContent = '$' + price.median;
+            document.getElementById('priceRange').textContent = `$${price.min} - $${price.max}`;
+            
+            // 更新评分信息
+            document.getElementById('ratingMean').textContent = rating.mean.toFixed(2);
+            document.getElementById('ratingMedian').textContent = rating.median;
+            document.getElementById('ratingStd').textContent = rating.std.toFixed(2);
+        }
+
+        function switchTab(tabName) {
+            // 移除所有标签的active类
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // 激活选中的标签
+            document.querySelector(`.tab[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            // 如果切换到品牌或品类标签，更新图表
+            if (tabName === 'brand') {
+                setTimeout(() => {
+                    brandChart.resize();
+                    updateBrandChart();
+                }, 100);
+            } else if (tabName === 'category') {
+                setTimeout(() => {
+                    categoryChart.resize();
+                    updateCategoryChart();
+                }, 100);
+            }
+        }
+
+        function toggleAnimation(chartId) {
+            animationEnabled = !animationEnabled;
+            const btn = event.currentTarget;
+            const icon = btn.querySelector('i');
+            
+            if (animationEnabled) {
+                icon.className = 'fas fa-pause';
+                btn.style.animation = 'pulse 2s infinite';
+            } else {
+                icon.className = 'fas fa-play';
+                btn.style.animation = 'none';
+            }
+            
+            // 重新渲染图表以应用/禁用动画
+            if (chartId === 'sentimentChart') initSentimentChart();
+            else if (chartId === 'ratingChart') initRatingChart();
+            else if (chartId === 'priceChart') initPriceChart();
+            else if (chartId === 'correlationChart') initCorrelationChart();
+            else if (chartId === 'brandChart') updateBrandChart();
+            else if (chartId === 'categoryChart') updateCategoryChart();
+        }
+
+        function addDynamicEffects() {
+            // 为统计卡片添加随机动画延迟
+            document.querySelectorAll('.stat-item').forEach((item, index) => {
+                item.style.animationDelay = `${index * 0.1}s`;
+                item.style.animation = 'fadeIn 0.8s ease forwards';
+                item.style.opacity = '0';
+            });
+            
+            // 为卡片添加悬停效果
+            document.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-10px)';
+                });
+                
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+            
+            // 为图表容器添加加载效果
+            document.querySelectorAll('.chart-container').forEach(container => {
+                container.style.opacity = '0';
+                container.style.transform = 'translateY(20px)';
+                container.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+                
+                setTimeout(() => {
+                    container.style.opacity = '1';
+                    container.style.transform = 'translateY(0)';
+                }, 300);
+            });
+        }
+
+        // 页面加载完成后初始化所有图表
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            
+            // 添加窗口大小改变时的重绘
+            window.addEventListener('resize', function() {
+                if (sentimentChart) sentimentChart.resize();
+                if (ratingChart) ratingChart.resize();
+                if (priceChart) priceChart.resize();
+                if (brandChart) brandChart.resize();
+                if (categoryChart) categoryChart.resize();
+                if (correlationChart) correlationChart.resize();
+            });
+            
+            // 初始加载动画
+            setTimeout(() => {
+                document.body.style.opacity = 1;
+                document.body.style.transform = 'translateY(0)';
+            }, 100);
+        });
+        
+        // 初始设置
+        document.body.style.opacity = 0;
+        document.body.style.transform = 'translateY(20px)';
+        document.body.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+    </script>
+</body>
+</html>
